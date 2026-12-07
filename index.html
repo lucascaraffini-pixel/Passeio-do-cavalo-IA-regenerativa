@@ -1,0 +1,4248 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Passeio do Cavalo — Laboratório de Neuroevolução v4 (Ciclos Fechados Não-Reversíveis até 100.000)</title>
+  <style>
+    :root {
+      --bg-app: #080c14;
+      --bg-panel: #101726;
+      --bg-card: #151e31;
+      --bg-elevated: #1d283d;
+      --bg-input: #0a101d;
+      --border: #25324a;
+      --border-strong: #374a69;
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --cyan: #06b6d4;
+      --cyan-soft: rgba(6, 182, 212, 0.14);
+      --amber: #f59e0b;
+      --amber-bright: #fbbf24;
+      --amber-soft: rgba(245, 158, 11, 0.15);
+      --rose: #f43f5e;
+      --rose-soft: rgba(244, 63, 94, 0.15);
+      --violet: #8b5cf6;
+      --violet-soft: rgba(139, 92, 246, 0.15);
+      --orange: #fb923c;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow: 0 12px 30px rgba(0, 0, 0, 0.36);
+
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-app); }
+    ::-webkit-scrollbar-thumb { background: #2c3b55; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #41557a; }
+
+    .app-shell {
+      max-width: 1580px;
+      margin: 0 auto;
+      padding: 14px 16px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Cabeçalho */
+    .top-header {
+      background: linear-gradient(135deg, #0f172a 0%, #132038 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(251, 191, 36, 0.22));
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.65rem;
+      color: var(--amber-bright);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      font-size: 0.77rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .header-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Pills */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .pill strong { font-family: var(--font-mono); color: var(--text-primary); }
+    .pill.emerald { background: var(--emerald-soft); border-color: rgba(16, 185, 129, 0.42); color: #6ee7b7; }
+    .pill.emerald strong { color: #a7f3d0; }
+    .pill.cyan { background: var(--cyan-soft); border-color: rgba(6, 182, 212, 0.42); color: #67e8f9; }
+    .pill.cyan strong { color: #cffafe; }
+    .pill.amber { background: var(--amber-soft); border-color: rgba(245, 158, 11, 0.48); color: #fcd34d; }
+    .pill.amber strong { color: #fef3c7; }
+    .pill.rose { background: var(--rose-soft); border-color: rgba(244, 63, 94, 0.45); color: #fda4af; }
+    .pill.violet { background: var(--violet-soft); border-color: rgba(139, 92, 246, 0.45); color: #c4b5fd; }
+
+    /* Barra de Controles */
+    .control-bar {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .control-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 0.81rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+      min-height: 36px;
+    }
+
+    .btn:hover:not(:disabled) { background: #27354c; border-color: #4c6288; }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #059669, #10b981);
+      border-color: #34d399;
+      color: #03150e;
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25);
+    }
+    .btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #10b981, #34d399); border-color: #6ee7b7; }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      border-color: #fbbf24;
+      color: #1c1002;
+      font-weight: 700;
+    }
+    .btn-amber:hover:not(:disabled) { background: linear-gradient(135deg, #f59e0b, #fbbf24); }
+
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.12);
+      border-color: rgba(244, 63, 94, 0.45);
+      color: #fda4af;
+    }
+    .btn-danger:hover:not(:disabled) { background: rgba(244, 63, 94, 0.22); }
+
+    .btn-sm { padding: 5px 10px; font-size: 0.74rem; min-height: 30px; }
+    .btn-icon { padding: 5px 9px; min-width: 34px; min-height: 32px; font-size: 0.85rem; }
+
+    .speed-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .speed-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .speed-btn:hover { color: var(--text-primary); }
+    .speed-btn.active { background: var(--cyan); color: #04131a; font-weight: 700; }
+
+    .preset-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .preset-btn:hover { border-color: var(--amber-bright); color: var(--amber-bright); }
+    .preset-btn.active { background: var(--amber-soft); border-color: var(--amber-bright); color: #fef3c7; }
+
+    /* Meta e Progresso */
+    .goal-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(38, 51, 74, 0.75);
+    }
+
+    .goal-input-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.79rem;
+      font-weight: 600;
+    }
+
+    .goal-input-group input[type="number"] {
+      width: 96px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      color: var(--amber-bright);
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 700;
+      padding: 6px 8px;
+      text-align: center;
+    }
+    .goal-input-group input[type="number"]:focus { outline: none; border-color: var(--amber-bright); }
+
+    .goal-progress-wrap {
+      flex: 1;
+      min-width: 220px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .goal-progress-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+    }
+
+    .progress-track {
+      height: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #06b6d4, #10b981, #fbbf24);
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    .victory-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(245, 158, 11, 0.18));
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: #fef3c7;
+      font-size: 0.84rem;
+    }
+    .victory-banner.visible { display: flex; }
+
+    .error-banner {
+      display: none;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      background: rgba(244, 63, 94, 0.16);
+      border: 1px solid var(--rose);
+      color: #fecdd3;
+      font-size: 0.82rem;
+    }
+    .error-banner.visible { display: block; }
+
+    /* Grid Principal */
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(340px, 540px) minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 1120px) { .main-grid { grid-template-columns: 1fr; } }
+
+    .column-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+      box-shadow: var(--shadow);
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .panel-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-subtitle { font-size: 0.74rem; color: var(--text-secondary); }
+
+    /* Tabuleiro */
+    .board-stage {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 540px;
+      position: relative;
+      background: var(--bg-input);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .board-stage canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+
+    .board-meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+    }
+
+    .inspector-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .inspector-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .inspector-controls input[type="range"] { flex: 1; min-width: 120px; accent-color: var(--emerald); cursor: pointer; }
+
+    .candidate-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      min-height: 30px;
+    }
+
+    .cand-chip {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .cand-chip:hover { border-color: var(--cyan); color: var(--text-primary); }
+    .cand-chip.chosen { background: var(--emerald-soft); border-color: var(--emerald); color: #a7f3d0; }
+    .cand-chip.previewing { background: var(--amber-soft); border-color: var(--amber-bright); color: #fef3c7; box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.25); }
+
+    .board-hint {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    /* Rede Neural */
+    .nn-canvas-wrap {
+      width: 100%;
+      height: 295px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      position: relative;
+      overflow: hidden;
+    }
+    .nn-canvas-wrap canvas { display: block; width: 100%; height: 100%; }
+
+    .nn-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.71rem;
+      color: var(--text-secondary);
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    .diag-banner {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .diag-banner strong { color: var(--text-primary); }
+
+    .feature-imp-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+    @media (max-width: 680px) { .feature-imp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    .feat-imp-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .feat-imp-item.disabled { opacity: 0.4; }
+    .feat-imp-top { display: flex; justify-content: space-between; font-size: 0.69rem; font-family: var(--font-mono); color: var(--text-secondary); }
+    .feat-imp-top strong { color: var(--text-primary); }
+    .feat-imp-bar { height: 5px; background: var(--bg-input); border-radius: 99px; overflow: hidden; }
+    .feat-imp-fill { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--emerald)); border-radius: 99px; width: 0%; transition: width 0.2s ease; }
+
+    /* Tendência + 6 KPIs */
+    .trend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+
+    .trend-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+    .trend-badge.idle { background: rgba(100, 116, 139, 0.2); color: #cbd5e1; border: 1px solid #475569; }
+    .trend-badge.fast { background: var(--emerald-soft); color: #6ee7b7; border: 1px solid var(--emerald); }
+    .trend-badge.evolving { background: var(--cyan-soft); color: #67e8f9; border: 1px solid var(--cyan); }
+    .trend-badge.stable { background: var(--violet-soft); color: #c4b5fd; border: 1px solid var(--violet); }
+    .trend-badge.stagnating { background: var(--amber-soft); color: #fcd34d; border: 1px solid var(--amber); }
+    .trend-badge.wave { background: var(--rose-soft); color: #fda4af; border: 1px solid var(--rose); }
+    .trend-badge.done { background: linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(251, 191, 36, 0.25)); color: #fef3c7; border: 1px solid var(--amber-bright); }
+
+    .trend-desc { font-size: 0.76rem; color: var(--text-secondary); flex: 1; min-width: 220px; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 680px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .kpi-label { font-size: 0.67rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); font-weight: 700; }
+    .kpi-value { font-family: var(--font-mono); font-size: 1.02rem; font-weight: 700; color: var(--text-primary); }
+    .kpi-sub { font-family: var(--font-mono); font-size: 0.69rem; color: var(--text-secondary); }
+    .kpi-value.amber { color: var(--amber-bright); }
+    .kpi-value.emerald { color: #34d399; }
+    .kpi-value.cyan { color: #22d3ee; }
+    .kpi-value.rose { color: #fb7185; }
+    .kpi-value.orange { color: #fb923c; }
+    .kpi-value.violet { color: #c4b5fd; }
+
+    /* Gráfico */
+    .chart-wrap {
+      width: 100%;
+      height: 220px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      position: relative;
+      overflow: hidden;
+    }
+    .chart-wrap canvas { display: block; width: 100%; height: 100%; }
+
+    .chart-tooltip {
+      display: none;
+      position: absolute;
+      pointer-events: none;
+      background: rgba(8, 12, 20, 0.95);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.72rem;
+      font-family: var(--font-mono);
+      color: var(--text-primary);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+      z-index: 10;
+      min-width: 195px;
+    }
+
+    /* Abas */
+    .tabs-header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .tab-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.77rem;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .tab-btn:hover { color: var(--text-primary); background: rgba(30, 41, 59, 0.6); }
+    .tab-btn.active { background: var(--bg-elevated); border-color: var(--border-strong); color: var(--amber-bright); }
+
+    .tab-panel { display: none; flex-direction: column; gap: 10px; }
+    .tab-panel.active { display: flex; }
+
+    /* Feed */
+    .feed-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .feed-list {
+      max-height: 290px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 4px;
+    }
+
+    .feed-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+    }
+    .feed-item.discovery {
+      background: rgba(16, 185, 129, 0.09);
+      border-color: rgba(16, 185, 129, 0.32);
+      border-left-color: var(--amber-bright);
+      color: #ecfdf5;
+    }
+    .feed-item.reverse {
+      background: rgba(139, 92, 246, 0.11);
+      border-color: rgba(139, 92, 246, 0.38);
+      border-left-color: var(--violet);
+      color: #ede9fe;
+    }
+    .feed-item.direct {
+      background: rgba(244, 63, 94, 0.08);
+      border-color: rgba(244, 63, 94, 0.28);
+      border-left-color: var(--rose);
+      color: #ffe4e6;
+    }
+    .feed-item.wave {
+      background: rgba(245, 158, 11, 0.10);
+      border-color: rgba(245, 158, 11, 0.35);
+      border-left-color: var(--amber);
+      color: #fef3c7;
+    }
+
+    .badge-inline {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 0.67rem;
+      font-weight: 800;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+    .badge-inline.rev { background: var(--violet); color: #ffffff; }
+    .badge-inline.dir { background: var(--rose); color: #ffffff; }
+
+    /* Tabelas */
+    .table-wrap {
+      max-height: 300px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+    }
+
+    .data-table th {
+      position: sticky;
+      top: 0;
+      background: #141d2f;
+      color: var(--text-secondary);
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.69rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      z-index: 1;
+    }
+
+    .data-table td {
+      padding: 7px 10px;
+      border-bottom: 1px solid rgba(38, 51, 74, 0.55);
+      color: var(--text-primary);
+    }
+
+    .data-table tr.clickable { cursor: pointer; }
+    .data-table tr.clickable:hover td { background: rgba(30, 41, 59, 0.55); }
+    .data-table tr.selected td { background: rgba(16, 185, 129, 0.14); }
+
+    .rank-1 { color: #fbbf24; font-weight: 800; }
+    .rank-2 { color: #cbd5e1; font-weight: 800; }
+    .rank-3 { color: #fb923c; font-weight: 800; }
+
+    .tag {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-size: 0.68rem;
+      font-weight: 700;
+    }
+    .tag.emerald { background: var(--emerald-soft); color: #6ee7b7; }
+    .tag.amber { background: var(--amber-soft); color: #fcd34d; }
+    .tag.rose { background: var(--rose-soft); color: #fda4af; }
+    .tag.violet { background: var(--violet-soft); color: #c4b5fd; }
+    .tag.cyan { background: var(--cyan-soft); color: #67e8f9; }
+
+    /* Controles de Busca e Paginação da Aba 4 */
+    .history-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .search-input, .select-input {
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      padding: 6px 10px;
+      min-height: 32px;
+    }
+    .search-input { min-width: 210px; flex: 1; max-width: 300px; }
+    .search-input:focus, .select-input:focus { outline: none; border-color: var(--cyan); }
+
+    .pagination-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 4px;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+    }
+
+    /* Laboratório de Arquitetura */
+    .lab-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 720px) { .lab-grid { grid-template-columns: 1fr; } }
+
+    .lab-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .lab-box h4 { font-size: 0.76rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; }
+
+    .slider-row { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; }
+    .slider-row-head { display: flex; justify-content: space-between; color: var(--text-secondary); }
+    .slider-row-head strong { color: var(--emerald); font-family: var(--font-mono); }
+    .slider-row input[type="range"] { width: 100%; accent-color: var(--cyan); }
+
+    .feature-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .check-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 0.73rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .check-pill input { accent-color: var(--emerald); cursor: pointer; }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.76rem;
+    }
+    .toggle-row input { width: 16px; height: 16px; accent-color: var(--emerald); cursor: pointer; }
+
+    .lab-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .pending-note { font-size: 0.74rem; color: var(--amber-bright); font-weight: 600; display: none; }
+    .pending-note.visible { display: inline-flex; align-items: center; gap: 5px; }
+
+    /* Modais */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 15, 0.84);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 960px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .modal-box.compact { max-width: 620px; }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .modal-header h2 { font-size: 1.04rem; }
+
+    .modal-nn-wrap {
+      width: 100%;
+      height: 420px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+    .modal-nn-wrap canvas { display: block; width: 100%; height: 100%; }
+
+    .victory-stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+    .victory-continue-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Toasts */
+    .toast-container {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: #132035;
+      border: 1px solid var(--cyan);
+      color: var(--text-primary);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.2s, transform 0.2s;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="errorBanner" class="error-banner" role="alert"></div>
+
+    <!-- CABEÇALHO -->
+    <header class="top-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">♞</div>
+        <div>
+          <h1>Passeio do Cavalo — Laboratório de Neuroevolução v4</h1>
+          <p>Ciclos Fechados Não-Reversíveis até 100.000 · Novidade O(64) · 100 Cavalos / Geração</p>
+        </div>
+      </div>
+      <div class="header-meta">
+        <span class="pill amber"><strong>Ciclo Fechado (XY→XY) • Reversos Bloqueados</strong></span>
+        <span class="pill cyan">Origem XY: <strong id="hdrOrigin">A1</strong></span>
+        <span class="pill emerald">Topologia: <strong id="hdrTopology">8 → 8 → 1</strong></span>
+        <span class="pill violet">Genes: <strong id="hdrGenes">81</strong></span>
+        <span class="pill">Tempo: <strong id="hdrTime">00:00.0</strong></span>
+      </div>
+    </header>
+
+    <!-- BARRA DE CONTROLES E META ATÉ 100.000 -->
+    <section class="control-bar" aria-label="Controles da simulação">
+      <div class="control-row">
+        <div class="btn-group">
+          <button type="button" class="btn btn-primary" id="btnToggleRun">▶ Iniciar Treinamento</button>
+          <button type="button" class="btn" id="btnStepGen">+1 Geração</button>
+          <button type="button" class="btn btn-danger" id="btnReset">↺ Reiniciar</button>
+        </div>
+
+        <div class="btn-group">
+          <span style="font-size:0.75rem; color:var(--text-secondary); font-weight:600;">Velocidade:</span>
+          <div class="speed-group" role="group" aria-label="Velocidade da simulação">
+            <button type="button" class="speed-btn" data-speed="visual">Visual (Passo)</button>
+            <button type="button" class="speed-btn active" data-speed="1x">1x</button>
+            <button type="button" class="speed-btn" data-speed="10x">10x</button>
+            <button type="button" class="speed-btn" data-speed="50x">50x</button>
+            <button type="button" class="speed-btn" data-speed="max">MAX (Turbo)</button>
+          </div>
+          <span class="pill cyan" id="genRatePill"><strong>0.0</strong> ger/s</span>
+        </div>
+      </div>
+
+      <div class="goal-row">
+        <div class="goal-input-group">
+          <label for="inputGoal">🎯 Meta de Ciclos Exclusivos:</label>
+          <input type="number" id="inputGoal" min="1" max="100000" value="100" />
+          <div class="btn-group" style="gap:4px;">
+            <button type="button" class="preset-btn" data-preset="10">10</button>
+            <button type="button" class="preset-btn active" data-preset="100">100</button>
+            <button type="button" class="preset-btn" data-preset="1000">1.000</button>
+            <button type="button" class="preset-btn" data-preset="10000">10.000</button>
+            <button type="button" class="preset-btn" data-preset="100000">100.000</button>
+          </div>
+        </div>
+
+        <div class="goal-progress-wrap">
+          <div class="goal-progress-header">
+            <span id="goalProgressText">Ciclos Fechados Exclusivos: 0 / 100</span>
+            <span id="goalProgressPct">0.0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="goalProgressBar"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BANNER DE META CONCLUÍDA -->
+    <div id="victoryBanner" class="victory-banner">
+      <div id="victoryBannerText"></div>
+      <button type="button" class="btn btn-amber btn-sm" id="btnOpenVictoryModal">🏆 Ver Relatório / Aumentar Meta</button>
+    </div>
+
+    <!-- GRID PRINCIPAL -->
+    <main class="main-grid">
+      <!-- COLUNA ESQUERDA -->
+      <div class="column-stack">
+        <!-- TABULEIRO 8x8 -->
+        <section class="panel" aria-label="Tabuleiro 8 por 8">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">♟ Tabuleiro 8×8 — Ciclo Hamiltoniano</div>
+              <div class="panel-subtitle" id="boardSubtitle">Clique em qualquer casa para definir o ponto de partida XY (1/↺).</div>
+            </div>
+            <div class="btn-group">
+              <button type="button" class="btn btn-sm" id="btnSelectOriginMode">📍 Trocar Origem XY</button>
+              <span class="pill emerald" id="boardProgressPill">1 / 1</span>
+            </div>
+          </div>
+
+          <div class="board-stage">
+            <canvas id="boardCanvas" aria-label="Tabuleiro de xadrez 8 por 8"></canvas>
+          </div>
+
+          <div class="board-meta-strip">
+            <span id="boardAgentLabel">Aguardando geração 1 (100 cavalos aleatórios)</span>
+            <span id="boardClosureTag" class="pill cyan">Origem: A1 (1/↺)</span>
+          </div>
+
+          <!-- INSPEÇÃO PASSO A PASSO -->
+          <div class="inspector-box">
+            <div class="panel-header">
+              <strong style="font-size:0.78rem;">🔍 Inspeção Passo a Passo (1..64)</strong>
+              <span style="font-size:0.74rem; font-family:var(--font-mono); color:#67e8f9;" id="inspectStepLabel">Passo 1 / 1 (A1)</span>
+            </div>
+
+            <div class="inspector-controls">
+              <button type="button" class="btn btn-icon" id="btnFirstStep" title="Primeiro passo">⏮</button>
+              <button type="button" class="btn btn-icon" id="btnPrevStep" title="Passo anterior">◀</button>
+              <button type="button" class="btn btn-sm" id="btnPlayReplay" title="Animar trajeto">▶ Animar</button>
+              <button type="button" class="btn btn-icon" id="btnNextStep" title="Próximo passo">▶</button>
+              <button type="button" class="btn btn-icon" id="btnLastStep" title="Último passo">⏭</button>
+              <input type="range" id="stepSlider" min="1" max="1" value="1" aria-label="Selecionar passo" />
+            </div>
+
+            <div>
+              <div style="font-size:0.7rem; color:var(--text-muted); margin-bottom:5px;">
+                Notas da Rede Neural nas casas candidatas (clique em uma candidata no tabuleiro ou nos chips para inspecionar a reação neural):
+              </div>
+              <div class="candidate-strip" id="candidateStrip">
+                <span style="font-size:0.73rem; color:var(--text-muted);">Inicie o treinamento ou avance +1 geração para inspecionar as decisões.</span>
+              </div>
+            </div>
+
+            <div class="board-hint">
+              <span>• Origem marcada com <strong>1/↺</strong></span>
+              <span>• No passo 64 de um ciclo fechado, a seta <strong>64 → ↺ XY</strong> destaca o retorno</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- LABORATÓRIO DE ARQUITETURA -->
+        <section class="panel" aria-label="Laboratório de Arquitetura">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">🧪 Laboratório de Arquitetura Neural</div>
+              <div class="panel-subtitle">Configure camadas ocultas, neurônios e entradas sensoriais x1..x8</div>
+            </div>
+          </div>
+
+          <div class="lab-grid">
+            <div class="lab-box">
+              <h4>Camadas Ocultas (tanh)</h4>
+              <div class="speed-group" style="width:100%;">
+                <button type="button" class="speed-btn active" id="btnHidden1" style="flex:1;">1 Camada Oculta</button>
+                <button type="button" class="speed-btn" id="btnHidden2" style="flex:1;">2 Camadas Ocultas</button>
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-row-head">
+                  <span>Neurônios Oculta 1</span>
+                  <strong id="valH1">8</strong>
+                </div>
+                <input type="range" id="sliderH1" min="2" max="16" value="8" />
+              </div>
+
+              <div class="slider-row" id="wrapH2" style="display:none;">
+                <div class="slider-row-head">
+                  <span>Neurônios Oculta 2</span>
+                  <strong id="valH2">6</strong>
+                </div>
+                <input type="range" id="sliderH2" min="2" max="16" value="6" />
+              </div>
+
+              <label class="toggle-row">
+                <span><strong>Treino Multi-Origem</strong><br /><span style="font-size:0.68rem; color:var(--text-muted);">Testa 1 casa auxiliar por geração (anti-vício inicial)</span></span>
+                <input type="checkbox" id="chkMultiOrigin" checked />
+              </label>
+            </div>
+
+            <div class="lab-box">
+              <h4>8 Entradas Sensoriais [0, 1]</h4>
+              <div class="feature-checks" id="featureChecks"></div>
+            </div>
+          </div>
+
+          <div class="lab-footer">
+            <div class="btn-group">
+              <span class="pill emerald">Prévia: <strong id="labPreviewTopo">8 → 8 → 1</strong></span>
+              <span class="pill amber">DNA: <strong id="labPreviewGenes">81 genes</strong></span>
+              <span class="pending-note" id="labPendingNote">● Alterações pendentes</span>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="btnApplyLab">Aplicar e Reiniciar</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- COLUNA DIREITA -->
+      <div class="column-stack">
+        <!-- JANELA VISUAL DIAGNÓSTICA DA REDE NEURAL -->
+        <section class="panel" aria-label="Janela Visual Diagnóstica da Rede Neural">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">🧠 Rede Neural em Tempo Real &amp; Diagnóstico</div>
+              <div class="panel-subtitle" id="nnContextLabel">Avaliador de jogada (Move Scorer) · Contribuição efetiva |w_saída| × σ</div>
+            </div>
+            <button type="button" class="btn btn-sm" id="btnExpandNN">⤢ Expandir Modal</button>
+          </div>
+
+          <div class="nn-canvas-wrap">
+            <canvas id="nnCanvas" aria-label="Grafo da rede neural"></canvas>
+          </div>
+
+          <div class="nn-legend">
+            <span><i class="legend-dot" style="background:#06b6d4;"></i>Ativação −1</span>
+            <span><i class="legend-dot" style="background:#334155;"></i>Neutra 0</span>
+            <span><i class="legend-dot" style="background:#10b981;"></i>Ativação +1</span>
+            <span><i class="legend-dot" style="background:#10b981;"></i>Sinapse +</span>
+            <span><i class="legend-dot" style="background:#f43f5e;"></i>Sinapse −</span>
+            <span><strong style="color:#34d399;">ATIVO</strong> útil</span>
+            <span><strong style="color:#fbbf24;">SAT</strong> saturado</span>
+            <span><strong style="color:#94a3b8;">OFF</strong> &lt;2% impacto</span>
+          </div>
+
+          <div class="diag-banner">
+            <span>📊</span>
+            <div id="nnDiagText">Inicie o treinamento para calcular o Índice de Contribuição Efetiva (|w_saída| × σ) de cada neurônio oculto e a importância das 8 entradas.</div>
+          </div>
+
+          <div class="feature-imp-grid" id="featureImpGrid"></div>
+        </section>
+
+        <!-- RELATÓRIO GLOBAL + GRÁFICO + 4 ABAS -->
+        <section class="panel" aria-label="Relatório Global de Evolução">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">📈 Relatório Global de Evolução (100 Cavalos / Geração)</div>
+              <div class="panel-subtitle">Novidade O(64) via matriz de arestas · Bloqueio de ciclos diretos e reversos (↺)</div>
+            </div>
+            <span class="pill violet" id="cacheInfoPill">Cache DNA: <strong>0</strong></span>
+          </div>
+
+          <div class="trend-bar">
+            <span class="trend-badge idle" id="trendBadge">● Aguardando Início</span>
+            <span class="trend-desc" id="trendDesc">100 cavalos (L-01 a L-100) iniciarão com pesos aleatórios buscando fechar ciclos não-reversíveis em XY.</span>
+          </div>
+
+          <!-- 6 CARDS KPI -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">1. Ciclos Exclusivos</div>
+              <div class="kpi-value amber" id="kpiClosed">0 / 100</div>
+              <div class="kpi-sub" id="kpiClosedPct">0.0% da meta</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">2. Bloqueados (Total)</div>
+              <div class="kpi-value rose" id="kpiBlockedTotal">0</div>
+              <div class="kpi-sub" id="kpiBlockedSplit">Dir: 0 | ↺ Rev: 0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">3. 64 Aberto (Ñ Fechou)</div>
+              <div class="kpi-value orange" id="kpiOpen64">0</div>
+              <div class="kpi-sub">Não alcançou XY</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">4. Geração &amp; Recorde</div>
+              <div class="kpi-value emerald" id="kpiGenRecord">Gen 0 · 0/64</div>
+              <div class="kpi-sub" id="kpiRateSub">0.0 ger/s</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">5. Média Global (100)</div>
+              <div class="kpi-value cyan" id="kpiMean">0.0 / 64</div>
+              <div class="kpi-sub" id="kpiBestWorstSub">Melhor: 0 · Pior: 0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">6. Mutação &amp; Onda</div>
+              <div class="kpi-value violet" id="kpiMutWave">14% · Normal</div>
+              <div class="kpi-sub" id="kpiStagSub">Sem progresso: 0/20</div>
+            </div>
+          </div>
+
+          <!-- GRÁFICO INTERATIVO -->
+          <div class="chart-wrap">
+            <canvas id="chartCanvas" aria-label="Gráfico de evolução por geração"></canvas>
+            <div id="chartTooltip" class="chart-tooltip"></div>
+          </div>
+
+          <!-- 4 ABAS -->
+          <div class="tabs-header" role="tablist">
+            <button type="button" class="tab-btn active" data-tab="feed" role="tab" aria-selected="true">1. Relatório em Tempo Real</button>
+            <button type="button" class="tab-btn" data-tab="lineages" role="tab" aria-selected="false">2. Ranking de Cavalos (Linhagens)</button>
+            <button type="button" class="tab-btn" data-tab="generations" role="tab" aria-selected="false">3. Ranking de Gerações</button>
+            <button type="button" class="tab-btn" data-tab="history" role="tab" aria-selected="false">4. Histórico de Ciclos (<span id="tabHistoryCount">0</span>)</button>
+          </div>
+
+          <!-- ABA 1: FEED -->
+          <div class="tab-panel active" id="panel-feed">
+            <div class="feed-toolbar">
+              <div class="speed-group">
+                <button type="button" class="speed-btn active" data-feed-filter="all">Todos</button>
+                <button type="button" class="speed-btn" data-feed-filter="discovery">Apenas Novos Ciclos</button>
+                <button type="button" class="speed-btn" data-feed-filter="blocked">Reversos e Repetidos</button>
+              </div>
+              <span style="font-size:0.72rem; color:var(--text-muted);" id="feedCountLabel">0 registros (buffer 150)</span>
+            </div>
+            <div class="feed-list" id="feedList">
+              <div class="feed-item">Pronto. Defina a casa inicial XY no tabuleiro e clique em "Iniciar Treinamento".</div>
+            </div>
+          </div>
+
+          <!-- ABA 2: RANKING DE LINHAGENS -->
+          <div class="tab-panel" id="panel-lineages">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Rank</th>
+                    <th>Linhagem</th>
+                    <th>Ciclos Exclusivos</th>
+                    <th>Pontos Bônus</th>
+                    <th>Última Gen</th>
+                    <th>Ação</th>
+                  </tr>
+                </thead>
+                <tbody id="lineageTableBody">
+                  <tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:16px;">Nenhuma linhagem fechou um ciclo exclusivo ainda.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- ABA 3: RANKING DE GERAÇÕES -->
+          <div class="tab-panel" id="panel-generations">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Rank</th>
+                    <th>Geração</th>
+                    <th>Novos Exclusivos</th>
+                    <th>64 Abertos</th>
+                    <th>↺ Reversos</th>
+                    <th>Dir. Rep.</th>
+                    <th>Média (100)</th>
+                  </tr>
+                </thead>
+                <tbody id="genTableBody">
+                  <tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:16px;">Nenhuma geração simulada ainda.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- ABA 4: HISTÓRICO PAGINADO (50 POR PÁGINA) -->
+          <div class="tab-panel" id="panel-history">
+            <div class="history-controls">
+              <input type="text" id="historySearch" class="search-input" placeholder="Buscar por #ciclo, Gen ou L-XX..." />
+              <div class="btn-group">
+                <select id="historySort" class="select-input" aria-label="Ordenar histórico">
+                  <option value="desc">Mais Recentes</option>
+                  <option value="asc">Mais Antigos</option>
+                </select>
+                <button type="button" class="btn btn-sm" id="btnExportJson">⬇ Exportar JSON</button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>#Ciclo</th>
+                    <th>Cavalo / Linhagem</th>
+                    <th>Geração</th>
+                    <th>Bônus</th>
+                    <th>Fechamento</th>
+                    <th>DNA</th>
+                  </tr>
+                </thead>
+                <tbody id="historyTableBody">
+                  <tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:16px;">Os ciclos fechados exclusivos descobertos aparecerão aqui.</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="pagination-bar">
+              <span id="historyPageInfo">Página 1 de 1 (0 itens)</span>
+              <div class="btn-group" style="gap:5px;">
+                <button type="button" class="btn btn-sm" id="btnPageFirst">⏮ Primeira</button>
+                <button type="button" class="btn btn-sm" id="btnPagePrev">◀ Anterior</button>
+                <button type="button" class="btn btn-sm" id="btnPageNext">Próxima ▶</button>
+                <button type="button" class="btn btn-sm" id="btnPageLast">Última ⏭</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL: REDE NEURAL EXPANDIDA -->
+  <div class="modal-backdrop" id="nnModal" role="dialog" aria-modal="true" aria-labelledby="nnModalTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="nnModalTitle">🧠 Inspeção Ampliada da Rede Neural</h2>
+        <button type="button" class="btn btn-sm" id="btnCloseNNModal">✕ Fechar</button>
+      </div>
+      <div class="modal-nn-wrap">
+        <canvas id="nnModalCanvas"></canvas>
+      </div>
+      <div class="table-wrap" style="max-height:220px;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Neurônio</th>
+              <th>Status</th>
+              <th>Contribuição (%)</th>
+              <th>Desvio Padrão (σ)</th>
+              <th>Média |h|</th>
+              <th>Ativação Atual</th>
+              <th>Peso Efetivo Saída</th>
+            </tr>
+          </thead>
+          <tbody id="nnModalTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONCLUSÃO DA META -->
+  <div class="modal-backdrop" id="victoryModal" role="dialog" aria-modal="true" aria-labelledby="victoryModalTitle">
+    <div class="modal-box compact">
+      <div class="modal-header">
+        <h2 id="victoryModalTitle">🏆 Meta de Ciclos Exclusivos Concluída!</h2>
+        <button type="button" class="btn btn-sm" id="btnCloseVictoryModal">✕ Fechar</button>
+      </div>
+
+      <p style="font-size:0.84rem; color:var(--text-secondary);" id="victoryModalSummary"></p>
+      <div class="victory-stats-grid" id="victoryStatsGrid"></div>
+
+      <div class="lab-box" style="gap:6px;">
+        <h4>Top 3 Linhagens da Sessão</h4>
+        <div id="victoryTopLineages" style="font-family:var(--font-mono); font-size:0.78rem; display:flex; flex-direction:column; gap:4px;"></div>
+      </div>
+
+      <div class="victory-continue-box">
+        <div class="goal-input-group">
+          <label for="inputNewGoal">Nova Meta (até 100.000):</label>
+          <input type="number" id="inputNewGoal" min="2" max="100000" value="1000" />
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="btnContinueHigherGoal">▶ Continuar com a Mesma População</button>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn btn-sm" id="btnModalExportJson">⬇ Exportar Ciclos (JSON)</button>
+        <button type="button" class="btn btn-sm" id="btnModalInspect">🔍 Inspecionar no Tabuleiro</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ======================================================================
+         1. CONSTANTES E TABELAS PRÉ-COMPUTADAS DO TABULEIRO 8x8
+         ====================================================================== */
+      const POP_SIZE = 100;
+      const MAX_GOAL = 100000;
+      const DNA_CACHE_LIMIT = 2000;
+      const FEED_MAX_ITEMS = 150;
+      const PAGE_SIZE = 50;
+      const BASE_MUTATION_RATE = 0.14;
+      const BASE_MUTATION_SIGMA = 0.28;
+      const STAGNATION_THRESHOLD = 20;
+
+      const INPUT_DEFS = [
+        { id: 0, short: 'Saídas',    label: 'x1 Saídas',     desc: 'deg / 7' },
+        { id: 1, short: 'MinViz',    label: 'x2 MinViz',     desc: 'minNbrDeg / 7' },
+        { id: 2, short: 'MedViz',    label: 'x3 MedViz',     desc: 'avgNbrDeg / 7' },
+        { id: 3, short: 'Centro',    label: 'x4 Centro',     desc: 'dist / 4.95' },
+        { id: 4, short: 'Borda',     label: 'x5 Borda',      desc: 'dist / 3' },
+        { id: 5, short: 'Dens3x3',   label: 'x6 Dens3x3',    desc: 'ocup / 8' },
+        { id: 6, short: 'Progresso', label: 'x7 Progresso',  desc: 'passo / 64' },
+        { id: 7, short: 'RetXY',     label: 'x8 Retorno XY', desc: 'salto p/ XY (0/1)' }
+      ];
+
+      const KNIGHT_DELTAS = [
+        [-2, -1], [-2, 1], [-1, -2], [-1, 2],
+        [1, -2],  [1, 2],  [2, -1],  [2, 1]
+      ];
+
+      const KNIGHT_MOVES = new Array(64);
+      const KNIGHT_ADJ = Array.from({ length: 64 }, () => new Uint8Array(64));
+      const ADJ_3X3_INBOARD = new Array(64);
+      const ADJ_3X3_OUTBOARD = new Uint8Array(64);
+      const DIST_CENTER = new Float32Array(64);
+      const DIST_EDGE = new Float32Array(64);
+      const CHAR_CODES = new Array(64);
+
+      for (let i = 0; i < 64; i++) {
+        CHAR_CODES[i] = String.fromCharCode(65 + i);
+      }
+
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const idx = r * 8 + c;
+          const moves = [];
+          for (let d = 0; d < 8; d++) {
+            const nr = r + KNIGHT_DELTAS[d][0];
+            const nc = c + KNIGHT_DELTAS[d][1];
+            if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) {
+              const target = nr * 8 + nc;
+              moves.push(target);
+              KNIGHT_ADJ[idx][target] = 1;
+            }
+          }
+          KNIGHT_MOVES[idx] = new Uint8Array(moves);
+
+          const in3 = [];
+          let out3 = 0;
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              if (dr === 0 && dc === 0) continue;
+              const nr = r + dr;
+              const nc = c + dc;
+              if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) in3.push(nr * 8 + nc);
+              else out3++;
+            }
+          }
+          ADJ_3X3_INBOARD[idx] = new Uint8Array(in3);
+          ADJ_3X3_OUTBOARD[idx] = out3;
+
+          const dx = c - 3.5;
+          const dy = r - 3.5;
+          DIST_CENTER[idx] = Math.min(1.0, Math.sqrt(dx * dx + dy * dy) / 4.95);
+          DIST_EDGE[idx] = Math.min(r, 7 - r, c, 7 - c) / 3.0;
+        }
+      }
+
+      const FILES = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+
+      function sqToNotation(sq) {
+        return FILES[sq & 7] + String(8 - (sq >> 3));
+      }
+
+      function formatLineage(id) {
+        return 'L-' + String(id).padStart(2, '0');
+      }
+
+      function formatInt(n) {
+        return n.toLocaleString('pt-BR');
+      }
+
+      function formatTime(ms) {
+        const totalSec = ms / 1000;
+        const mins = Math.floor(totalSec / 60);
+        const secs = totalSec - mins * 60;
+        return String(mins).padStart(2, '0') + ':' + secs.toFixed(1).padStart(4, '0');
+      }
+
+      function randn() {
+        let u = 0, v = 0;
+        while (u === 0) u = Math.random();
+        while (v === 0) v = Math.random();
+        return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+      }
+
+      /* ======================================================================
+         2. CHAVES COMPACTAS ASCII (64 CHARS) PARA BLOQUEIO DIRETO & REVERSO
+         ====================================================================== */
+      function encodeForwardKey(pathArr) {
+        let s = '';
+        for (let i = 0; i < 64; i++) s += CHAR_CODES[pathArr[i]];
+        return s;
+      }
+
+      function encodeReverseKey(pathArr) {
+        let s = CHAR_CODES[pathArr[0]];
+        for (let i = 63; i >= 1; i--) s += CHAR_CODES[pathArr[i]];
+        return s;
+      }
+
+      /* ======================================================================
+         3. EXTRAÇÃO DAS 8 VARIÁVEIS SENSORIAIS NORMALIZADAS [0, 1]
+         ====================================================================== */
+      const featureBuf = new Float32Array(8);
+
+      function computeCandidateFeatures(cSq, visited, stepCount, startSq, outBuf) {
+        visited[cSq] = 1;
+        const cMoves = KNIGHT_MOVES[cSq];
+        let exits = 0;
+        let minViz = 8;
+        let sumViz = 0;
+
+        for (let i = 0; i < cMoves.length; i++) {
+          const nSq = cMoves[i];
+          if (!visited[nSq]) {
+            exits++;
+            const nMoves = KNIGHT_MOVES[nSq];
+            let nExits = 0;
+            for (let j = 0; j < nMoves.length; j++) {
+              if (!visited[nMoves[j]]) nExits++;
+            }
+            if (nExits < minViz) minViz = nExits;
+            sumViz += nExits;
+          }
+        }
+
+        const adj = ADJ_3X3_INBOARD[cSq];
+        let occ = ADJ_3X3_OUTBOARD[cSq];
+        for (let i = 0; i < adj.length; i++) {
+          if (visited[adj[i]]) occ++;
+        }
+
+        visited[cSq] = 0;
+
+        outBuf[0] = exits / 7.0;
+        outBuf[1] = exits > 0 ? (minViz / 7.0) : 0.0;
+        outBuf[2] = exits > 0 ? ((sumViz / exits) / 7.0) : 0.0;
+        outBuf[3] = DIST_CENTER[cSq];
+        outBuf[4] = DIST_EDGE[cSq];
+        outBuf[5] = occ / 8.0;
+        outBuf[6] = stepCount / 64.0;
+        outBuf[7] = KNIGHT_ADJ[cSq][startSq];
+      }
+
+      /* ======================================================================
+         4. REDE NEURAL (MLP MOVE SCORER)
+         ====================================================================== */
+      function countGenes(arch) {
+        const nIn = arch.activeInputs.length;
+        if (arch.numHidden === 1) return (nIn * arch.h1) + arch.h1 + arch.h1 + 1;
+        return (nIn * arch.h1) + arch.h1 + (arch.h1 * arch.h2) + arch.h2 + arch.h2 + 1;
+      }
+
+      function formatTopology(arch) {
+        const nIn = arch.activeInputs.length;
+        return arch.numHidden === 1
+          ? `${nIn} → ${arch.h1} → 1`
+          : `${nIn} → ${arch.h1} → ${arch.h2} → 1`;
+      }
+
+      class KnightNet {
+        constructor(arch, lineageId, genes) {
+          this.arch = {
+            numHidden: arch.numHidden,
+            h1: arch.h1,
+            h2: arch.h2,
+            activeInputs: arch.activeInputs.slice()
+          };
+          this.lineageId = lineageId;
+          const total = countGenes(this.arch);
+          if (genes) {
+            this.genes = new Float32Array(genes);
+          } else {
+            this.genes = new Float32Array(total);
+            for (let i = 0; i < total; i++) this.genes[i] = (Math.random() * 2 - 1) * 0.9;
+          }
+          this._h1Buf = new Float32Array(this.arch.h1);
+          this._h2Buf = this.arch.numHidden === 2 ? new Float32Array(this.arch.h2) : null;
+        }
+
+        clone(newLineageId) {
+          return new KnightNet(this.arch, newLineageId !== undefined ? newLineageId : this.lineageId, this.genes);
+        }
+
+        scoreFast(fullFeatures) {
+          const g = this.genes;
+          const actIn = this.arch.activeInputs;
+          const nIn = actIn.length;
+          const h1Len = this.arch.h1;
+          const h1Buf = this._h1Buf;
+          let idx = 0;
+
+          for (let j = 0; j < h1Len; j++) {
+            let sum = 0.0;
+            for (let i = 0; i < nIn; i++) sum += fullFeatures[actIn[i]] * g[idx++];
+            sum += g[idx++];
+            h1Buf[j] = Math.tanh(sum);
+          }
+
+          if (this.arch.numHidden === 1) {
+            let out = 0.0;
+            for (let j = 0; j < h1Len; j++) out += h1Buf[j] * g[idx++];
+            return out + g[idx];
+          }
+
+          const h2Len = this.arch.h2;
+          const h2Buf = this._h2Buf;
+          for (let k = 0; k < h2Len; k++) {
+            let sum = 0.0;
+            for (let j = 0; j < h1Len; j++) sum += h1Buf[j] * g[idx++];
+            sum += g[idx++];
+            h2Buf[k] = Math.tanh(sum);
+          }
+
+          let out = 0.0;
+          for (let k = 0; k < h2Len; k++) out += h2Buf[k] * g[idx++];
+          return out + g[idx];
+        }
+
+        scoreTrace(fullFeatures) {
+          const g = this.genes;
+          const actIn = this.arch.activeInputs;
+          const nIn = actIn.length;
+          const h1Len = this.arch.h1;
+          const h1 = new Float32Array(h1Len);
+          let idx = 0;
+
+          for (let j = 0; j < h1Len; j++) {
+            let sum = 0.0;
+            for (let i = 0; i < nIn; i++) sum += fullFeatures[actIn[i]] * g[idx++];
+            sum += g[idx++];
+            h1[j] = Math.tanh(sum);
+          }
+
+          if (this.arch.numHidden === 1) {
+            let out = 0.0;
+            for (let j = 0; j < h1Len; j++) out += h1[j] * g[idx++];
+            return { inputs: new Float32Array(fullFeatures), h1, h2: null, score: out + g[idx] };
+          }
+
+          const h2Len = this.arch.h2;
+          const h2 = new Float32Array(h2Len);
+          for (let k = 0; k < h2Len; k++) {
+            let sum = 0.0;
+            for (let j = 0; j < h1Len; j++) sum += h1[j] * g[idx++];
+            sum += g[idx++];
+            h2[k] = Math.tanh(sum);
+          }
+
+          let out = 0.0;
+          for (let k = 0; k < h2Len; k++) out += h2[k] * g[idx++];
+          return { inputs: new Float32Array(fullFeatures), h1, h2, score: out + g[idx] };
+        }
+
+        extractWeights() {
+          const g = this.genes;
+          const nIn = this.arch.activeInputs.length;
+          const h1Len = this.arch.h1;
+          let idx = 0;
+
+          const wInH1 = [];
+          const bH1 = new Float32Array(h1Len);
+          for (let j = 0; j < h1Len; j++) {
+            const row = new Float32Array(nIn);
+            for (let i = 0; i < nIn; i++) row[i] = g[idx++];
+            wInH1.push(row);
+            bH1[j] = g[idx++];
+          }
+
+          if (this.arch.numHidden === 1) {
+            const wH1Out = new Float32Array(h1Len);
+            for (let j = 0; j < h1Len; j++) wH1Out[j] = g[idx++];
+            return { wInH1, bH1, wH1H2: null, bH2: null, wH1Out, wH2Out: null, bOut: g[idx] };
+          }
+
+          const h2Len = this.arch.h2;
+          const wH1H2 = [];
+          const bH2 = new Float32Array(h2Len);
+          for (let k = 0; k < h2Len; k++) {
+            const row = new Float32Array(h1Len);
+            for (let j = 0; j < h1Len; j++) row[j] = g[idx++];
+            wH1H2.push(row);
+            bH2[k] = g[idx++];
+          }
+
+          const wH2Out = new Float32Array(h2Len);
+          for (let k = 0; k < h2Len; k++) wH2Out[k] = g[idx++];
+          return { wInH1, bH1, wH1H2, bH2, wH1Out: null, wH2Out, bOut: g[idx] };
+        }
+      }
+
+      /* ======================================================================
+         5. SIMULAÇÃO, NOVIDADE O(64) VIA edgeFreq & DIAGNÓSTICO NEURAL
+         ====================================================================== */
+      const fastVisited = new Uint8Array(64);
+      const fastPathBuf = new Uint8Array(64);
+      let fastRunIsClosed = false;
+      let fastRunLastOriginNbrStep = 1;
+
+      function runTourFast(net, startSq) {
+        fastVisited.fill(0);
+        let curr = startSq;
+        fastVisited[curr] = 1;
+        fastPathBuf[0] = curr;
+        let steps = 1;
+
+        let remOriginNbrs = KNIGHT_MOVES[startSq].length;
+        let lastOriginNbrStep = 1;
+
+        while (steps < 64) {
+          const moves = KNIGHT_MOVES[curr];
+          let bestSq = -1;
+          let bestScore = -Infinity;
+
+          for (let i = 0; i < moves.length; i++) {
+            const cand = moves[i];
+            if (!fastVisited[cand]) {
+              computeCandidateFeatures(cand, fastVisited, steps, startSq, featureBuf);
+              const score = net.scoreFast(featureBuf);
+              if (score > bestScore) {
+                bestScore = score;
+                bestSq = cand;
+              }
+            }
+          }
+
+          if (bestSq === -1) break;
+          curr = bestSq;
+          fastVisited[curr] = 1;
+          fastPathBuf[steps] = curr;
+          steps++;
+
+          if (KNIGHT_ADJ[curr][startSq]) {
+            remOriginNbrs--;
+            if (remOriginNbrs === 0) lastOriginNbrStep = steps;
+          }
+        }
+
+        if (remOriginNbrs > 0) lastOriginNbrStep = steps;
+        fastRunIsClosed = (steps === 64 && KNIGHT_ADJ[curr][startSq] === 1);
+        fastRunLastOriginNbrStep = lastOriginNbrStep;
+        return steps;
+      }
+
+      // Atualiza matriz global de frequência de arestas não-direcionadas (O(64))
+      function registerCycleEdges(pathArr, edgeFreq) {
+        for (let i = 0; i < 63; i++) {
+          const a = pathArr[i];
+          const b = pathArr[i + 1];
+          edgeFreq[(a << 6) | b]++;
+          edgeFreq[(b << 6) | a]++;
+        }
+        const last = pathArr[63];
+        const first = pathArr[0];
+        edgeFreq[(last << 6) | first]++;
+        edgeFreq[(first << 6) | last]++;
+      }
+
+      // Calcula raridade média das arestas usadas em tempo constante O(64)
+      function computeEdgeNovelty(pathArr, len, edgeFreq) {
+        if (len <= 1) return 0;
+        let raritySum = 0;
+        for (let i = 0; i < len - 1; i++) {
+          const freq = edgeFreq[(pathArr[i] << 6) | pathArr[i + 1]];
+          raritySum += 1.0 / (1.0 + freq);
+        }
+        return raritySum / (len - 1);
+      }
+
+      function buildNetworkDiagnostics(net, totalEvals, h1Sum, h1AbsSum, h1SqSum, h2Sum, h2AbsSum, h2SqSum) {
+        const arch = net.arch;
+        const weights = net.extractWeights();
+        const denom = Math.max(1, totalEvals);
+
+        const h1EffW = new Float32Array(arch.h1);
+        const h2Stats = [];
+
+        if (arch.numHidden === 1) {
+          for (let j = 0; j < arch.h1; j++) h1EffW[j] = Math.abs(weights.wH1Out[j]);
+        } else {
+          const rawImp2 = new Float32Array(arch.h2);
+          let sumImp2 = 0;
+          for (let k = 0; k < arch.h2; k++) {
+            const mean = h2Sum[k] / denom;
+            const meanAbs = h2AbsSum[k] / denom;
+            const std = Math.sqrt(Math.max(0, (h2SqSum[k] / denom) - mean * mean));
+            const effW = Math.abs(weights.wH2Out[k]);
+            const imp = effW * std;
+            rawImp2[k] = imp;
+            sumImp2 += imp;
+            h2Stats.push({ idx: k, std, meanAbs, effW, contribPct: 0, status: 'ATIVO' });
+          }
+
+          for (let k = 0; k < arch.h2; k++) {
+            const st = h2Stats[k];
+            st.contribPct = sumImp2 > 1e-9 ? (rawImp2[k] / sumImp2) * 100 : 0;
+            if (st.contribPct < 2.0 || st.effW < 0.025) st.status = 'OFF';
+            else if (st.std < 0.06 && st.meanAbs > 0.85) st.status = 'SAT';
+            else st.status = 'ATIVO';
+          }
+
+          for (let j = 0; j < arch.h1; j++) {
+            let eff = 0;
+            for (let k = 0; k < arch.h2; k++) eff += Math.abs(weights.wH1H2[k][j]) * Math.abs(weights.wH2Out[k]);
+            h1EffW[j] = eff;
+          }
+        }
+
+        const h1Stats = [];
+        const rawImp1 = new Float32Array(arch.h1);
+        let sumImp1 = 0;
+        for (let j = 0; j < arch.h1; j++) {
+          const mean = h1Sum[j] / denom;
+          const meanAbs = h1AbsSum[j] / denom;
+          const std = Math.sqrt(Math.max(0, (h1SqSum[j] / denom) - mean * mean));
+          const effW = h1EffW[j];
+          const imp = effW * std;
+          rawImp1[j] = imp;
+          sumImp1 += imp;
+          h1Stats.push({ idx: j, std, meanAbs, effW, contribPct: 0, status: 'ATIVO' });
+        }
+
+        for (let j = 0; j < arch.h1; j++) {
+          const st = h1Stats[j];
+          st.contribPct = sumImp1 > 1e-9 ? (rawImp1[j] / sumImp1) * 100 : 0;
+          if (st.contribPct < 2.0 || st.effW < 0.025) st.status = 'OFF';
+          else if (st.std < 0.06 && st.meanAbs > 0.85) st.status = 'SAT';
+          else st.status = 'ATIVO';
+        }
+
+        const inputImportance = new Float32Array(8);
+        let sumIn = 0;
+        for (let ai = 0; ai < arch.activeInputs.length; ai++) {
+          const featIdx = arch.activeInputs[ai];
+          let score = 0;
+          for (let j = 0; j < arch.h1; j++) {
+            const factor = h1Stats[j].status === 'OFF' ? 0.02 : (h1Stats[j].contribPct / 100 + 0.05);
+            score += Math.abs(weights.wInH1[j][ai]) * factor;
+          }
+          inputImportance[featIdx] = score;
+          sumIn += score;
+        }
+        if (sumIn > 1e-9) {
+          for (let i = 0; i < 8; i++) inputImportance[i] = (inputImportance[i] / sumIn) * 100;
+        }
+
+        return { h1Stats, h2Stats, inputImportance, totalEvals };
+      }
+
+      function runTourWithDiagnostics(net, startSq) {
+        const visited = new Uint8Array(64);
+        const path = [startSq];
+        visited[startSq] = 1;
+        const decisions = [];
+
+        const h1Len = net.arch.h1;
+        const h2Len = net.arch.numHidden === 2 ? net.arch.h2 : 0;
+        const h1Sum = new Float64Array(h1Len);
+        const h1AbsSum = new Float64Array(h1Len);
+        const h1SqSum = new Float64Array(h1Len);
+        const h2Sum = new Float64Array(h2Len);
+        const h2AbsSum = new Float64Array(h2Len);
+        const h2SqSum = new Float64Array(h2Len);
+        let totalEvals = 0;
+
+        let curr = startSq;
+        while (path.length < 64) {
+          const moves = KNIGHT_MOVES[curr];
+          const candidates = [];
+          let bestIdx = -1;
+          let bestScore = -Infinity;
+
+          for (let i = 0; i < moves.length; i++) {
+            const cand = moves[i];
+            if (!visited[cand]) {
+              computeCandidateFeatures(cand, visited, path.length, startSq, featureBuf);
+              const trace = net.scoreTrace(featureBuf);
+              totalEvals++;
+
+              for (let j = 0; j < h1Len; j++) {
+                const v = trace.h1[j];
+                h1Sum[j] += v;
+                h1AbsSum[j] += Math.abs(v);
+                h1SqSum[j] += v * v;
+              }
+              if (trace.h2) {
+                for (let k = 0; k < h2Len; k++) {
+                  const v = trace.h2[k];
+                  h2Sum[k] += v;
+                  h2AbsSum[k] += Math.abs(v);
+                  h2SqSum[k] += v * v;
+                }
+              }
+
+              candidates.push({
+                sq: cand,
+                score: trace.score,
+                inputs: trace.inputs,
+                h1: trace.h1,
+                h2: trace.h2
+              });
+
+              if (trace.score > bestScore) {
+                bestScore = trace.score;
+                bestIdx = candidates.length - 1;
+              }
+            }
+          }
+
+          if (candidates.length === 0) break;
+          decisions.push({ fromSq: curr, step: path.length, candidates, chosenIdx: bestIdx });
+          curr = candidates[bestIdx].sq;
+          visited[curr] = 1;
+          path.push(curr);
+        }
+
+        const isClosed = (path.length === 64 && KNIGHT_ADJ[path[63]][startSq] === 1);
+        const diagnostics = buildNetworkDiagnostics(net, totalEvals, h1Sum, h1AbsSum, h1SqSum, h2Sum, h2AbsSum, h2SqSum);
+        return { path, decisions, diagnostics, isClosed, pathOnly: false };
+      }
+
+      /* ======================================================================
+         6. ESTADO GLOBAL DA SIMULAÇÃO
+         ====================================================================== */
+      const state = {
+        startSq: 56, // A1
+        targetPaths: 100,
+        arch: { numHidden: 1, h1: 8, h2: 6, activeInputs: [0, 1, 2, 3, 4, 5, 6, 7] },
+        pendingArch: { numHidden: 1, h1: 8, h2: 6, activeInputs: [0, 1, 2, 3, 4, 5, 6, 7] },
+        multiOrigin: true,
+        selectOriginMode: false,
+
+        population: [],
+        nextLineageId: 101,
+        generation: 0,
+        globalRecord: 0,
+        gensWithoutProgress: 0,
+        mutationRate: BASE_MUTATION_RATE,
+        mutationSigma: BASE_MUTATION_SIGMA,
+        lastGenWasWave: false,
+        blockedDirect: 0,
+        blockedReverse: 0,
+        totalOpen64: 0,
+        goalReached: false,
+
+        seenForwardKeys: new Set(),
+        seenCanonicalKeys: new Set(),
+        edgeFreq: new Int32Array(4096),
+        championPaths: [],
+        dnaCache: new Map(),      // pathNum -> Float32Array (últimos 2.000)
+        dnaCacheQueue: [],        // FIFO para evicção O(1) amortizado
+        lineageChampionDna: new Map(), // lineageId -> { pathNum, genes }
+        lineageStats: new Map(),
+        history: [],
+        feed: [],
+        feedFilter: 'all',
+
+        // Paginação e busca da Aba 4
+        historyPage: 1,
+        historySearch: '',
+        historySort: 'desc',
+
+        // Inspeção atual
+        displayedNet: null,
+        displayedTour: null,
+        displayedMeta: null,
+        selectedGalleryPathNum: null,
+        inspectStep: 1,
+        previewCandIdx: null,
+
+        // Loop & velocidade
+        running: false,
+        speed: '1x', // visual | 1x | 10x | 50x | max
+        elapsedMs: 0,
+        lastTickTs: 0,
+        stepAccumMs: 0,
+        visualAnimating: false,
+        visualAccumMs: 0,
+        replayPlaying: false,
+        replayAccumMs: 0,
+        gensPerSec: 0,
+        rateWindowStart: 0,
+        rateWindowGens: 0
+      };
+
+      /* ======================================================================
+         7. POPULAÇÃO, CACHE DE DNA & OPERADORES GENÉTICOS
+         ====================================================================== */
+      function ensureLineageStat(lineageId, gen) {
+        let stat = state.lineageStats.get(lineageId);
+        if (!stat) {
+          stat = { lineageId, pathsCount: 0, totalPts: 0, lastActiveGen: gen, lastPathNum: null };
+          state.lineageStats.set(lineageId, stat);
+        }
+        return stat;
+      }
+
+      function cacheChampionDna(pathNum, lineageId, genes) {
+        const copy = new Float32Array(genes);
+        state.dnaCache.set(pathNum, copy);
+        state.dnaCacheQueue.push(pathNum);
+        state.lineageChampionDna.set(lineageId, { pathNum, genes: copy });
+
+        if (state.dnaCacheQueue.length > DNA_CACHE_LIMIT) {
+          const oldPathNum = state.dnaCacheQueue.shift();
+          state.dnaCache.delete(oldPathNum);
+        }
+      }
+
+      function getCachedDna(pathNum, lineageId) {
+        const direct = state.dnaCache.get(pathNum);
+        if (direct) return direct;
+        const lEntry = state.lineageChampionDna.get(lineageId);
+        if (lEntry && lEntry.pathNum === pathNum) return lEntry.genes;
+        return null;
+      }
+
+      function initPopulation() {
+        state.population = [];
+        state.lineageStats.clear();
+        state.nextLineageId = POP_SIZE + 1;
+        for (let i = 0; i < POP_SIZE; i++) {
+          const lid = i + 1;
+          state.population.push(new KnightNet(state.arch, lid));
+          ensureLineageStat(lid, 0);
+        }
+      }
+
+      function mutateNet(parent, rate, sigma, lineageId) {
+        const child = parent.clone(lineageId);
+        const g = child.genes;
+        for (let i = 0; i < g.length; i++) {
+          if (Math.random() < rate) {
+            if (Math.random() < 0.08) {
+              g[i] = (Math.random() * 2 - 1) * 1.4;
+            } else {
+              g[i] += randn() * sigma;
+              if (g[i] > 5) g[i] = 5;
+              if (g[i] < -5) g[i] = -5;
+            }
+          }
+        }
+        return child;
+      }
+
+      function crossoverNets(parentA, parentB, rate, sigma) {
+        const n = parentA.genes.length;
+        const genes = new Float32Array(n);
+        for (let i = 0; i < n; i++) {
+          const r = Math.random();
+          if (r < 0.45) genes[i] = parentA.genes[i];
+          else if (r < 0.90) genes[i] = parentB.genes[i];
+          else genes[i] = 0.5 * (parentA.genes[i] + parentB.genes[i]);
+        }
+        const child = new KnightNet(parentA.arch, parentA.lineageId, genes);
+        return mutateNet(child, rate, sigma, parentA.lineageId);
+      }
+
+      function tournamentSelect(sortedResults, k) {
+        let best = sortedResults[Math.floor(Math.random() * sortedResults.length)];
+        for (let i = 1; i < k; i++) {
+          const cand = sortedResults[Math.floor(Math.random() * sortedResults.length)];
+          if (cand.fitness > best.fitness) best = cand;
+        }
+        return best;
+      }
+
+      function evolveNextPopulation(results, triggerWave) {
+        const valid = results.filter(Boolean).sort((a, b) => b.fitness - a.fitness);
+        if (valid.length === 0) return;
+
+        state.lastGenWasWave = triggerWave;
+        if (triggerWave) {
+          state.mutationRate = Math.min(0.42, BASE_MUTATION_RATE * 2);
+          state.mutationSigma = BASE_MUTATION_SIGMA * 1.65;
+        } else {
+          state.mutationRate = BASE_MUTATION_RATE;
+          state.mutationSigma = BASE_MUTATION_SIGMA;
+        }
+
+        const nextPop = [];
+        const anchorCount = 2;
+        for (let i = 0; i < anchorCount && i < valid.length; i++) {
+          const parent = valid[i];
+          const keepZeroMut = (i === 0 && state.championPaths.length === 0 && !triggerWave && state.globalRecord < 64);
+          if (keepZeroMut) {
+            nextPop.push(parent.net.clone(parent.lineageId));
+          } else {
+            nextPop.push(mutateNet(parent.net, 0.10, 0.12, parent.lineageId));
+          }
+        }
+
+        const randomInjectCount = triggerWave ? 30 : 4;
+        const breedTarget = POP_SIZE - randomInjectCount;
+
+        while (nextPop.length < breedTarget) {
+          const pA = tournamentSelect(valid, 4);
+          const pB = tournamentSelect(valid, 4);
+          nextPop.push(crossoverNets(pA.net, pB.net, state.mutationRate, state.mutationSigma));
+        }
+
+        while (nextPop.length < POP_SIZE) {
+          const lid = state.nextLineageId++;
+          ensureLineageStat(lid, state.generation);
+          nextPop.push(new KnightNet(state.arch, lid));
+        }
+
+        state.population = nextPop;
+      }
+
+      function pushFeed(item) {
+        state.feed.unshift(item);
+        if (state.feed.length > FEED_MAX_ITEMS) state.feed.length = FEED_MAX_ITEMS;
+      }
+
+      /* ======================================================================
+         8. EXECUÇÃO DE 1 GERAÇÃO (100 CAVALOS — BLOQUEIO DIRETO & REVERSO)
+         ====================================================================== */
+      function runOneGeneration() {
+        if (state.goalReached) return;
+
+        state.generation++;
+        state.rateWindowGens++;
+        const gen = state.generation;
+
+        let auxSq = -1;
+        if (state.multiOrigin) {
+          do { auxSq = Math.floor(Math.random() * 64); } while (auxSq === state.startSq);
+        }
+
+        const results = new Array(POP_SIZE);
+        let sumSteps = 0;
+        let bestSteps = 0;
+        let worstSteps = 64;
+        let bestFitness = -Infinity;
+        let bestIdx = 0;
+
+        let newPathsThisGen = 0;
+        let open64ThisGen = 0;
+        let directDupesThisGen = 0;
+        let reverseDupesThisGen = 0;
+        let bonusPtsThisGen = 0;
+        let latestDiscovery = null;
+
+        const hasChampions = state.championPaths.length > 0;
+
+        for (let i = 0; i < POP_SIZE; i++) {
+          const net = state.population[i];
+          const horseId = i + 1;
+          const lineageId = net.lineageId;
+          const lStat = ensureLineageStat(lineageId, gen);
+          lStat.lastActiveGen = gen;
+
+          const steps = runTourFast(net, state.startSq);
+          const isClosed = fastRunIsClosed;
+          const lastOriginNbrStep = fastRunLastOriginNbrStep;
+
+          let isNewExclusive = false;
+          let isDirectDupe = false;
+          let isReverseDupe = false;
+          let isOpen64 = false;
+
+          let fitness = steps * steps;
+
+          if (steps === 64 && isClosed) {
+            const fKey = encodeForwardKey(fastPathBuf);
+            const rKey = encodeReverseKey(fastPathBuf);
+            const canonicalKey = fKey < rKey ? fKey : rKey;
+
+            if (state.seenForwardKeys.has(fKey)) {
+              isDirectDupe = true;
+              directDupesThisGen++;
+              state.blockedDirect++;
+              fitness *= 0.45;
+            } else if (state.seenCanonicalKeys.has(canonicalKey)) {
+              isReverseDupe = true;
+              reverseDupesThisGen++;
+              state.blockedReverse++;
+              fitness *= 0.45;
+              pushFeed({
+                type: 'reverse',
+                gen,
+                text: `<span class="badge-inline rev">↺ REVERSO BLOQUEADO</span>Cavalo #${horseId} (${formatLineage(lineageId)} · Gen ${gen}) percorreu um ciclo já descoberto no sentido inverso (${sqToNotation(fastPathBuf[63])} → ↺${sqToNotation(state.startSq)}).`
+              });
+            } else {
+              isNewExclusive = true;
+              newPathsThisGen++;
+              state.seenForwardKeys.add(fKey);
+              state.seenCanonicalKeys.add(canonicalKey);
+              registerCycleEdges(fastPathBuf, state.edgeFreq);
+
+              const pathNum = state.championPaths.length + 1;
+              lStat.pathsCount++;
+              const bonusPts = 100 + (lStat.pathsCount - 1) * 50;
+              lStat.totalPts += bonusPts;
+              lStat.lastPathNum = pathNum;
+              bonusPtsThisGen += bonusPts;
+
+              const pathCopy = new Uint8Array(fastPathBuf);
+              cacheChampionDna(pathNum, lineageId, net.genes);
+
+              const saved = {
+                pathNum,
+                path: pathCopy,
+                horseId,
+                lineageId,
+                gen,
+                bonusPts,
+                totalLineagePts: lStat.totalPts
+              };
+              state.championPaths.push(saved);
+              latestDiscovery = saved;
+
+              pushFeed({
+                type: 'discovery',
+                gen,
+                text: `🏆 Cavalo #${horseId} (Linhagem ${formatLineage(lineageId)}) na Geração ${gen} encontrou o ${formatInt(pathNum)}º ciclo exclusivo (${sqToNotation(pathCopy[63])} → ↺${sqToNotation(state.startSq)}) (+${bonusPts} pts · Total: ${formatInt(lStat.totalPts)} pts)`
+              });
+
+              fitness += 3600;
+            }
+          } else if (steps === 64 && !isClosed) {
+            isOpen64 = true;
+            open64ThisGen++;
+            state.totalOpen64++;
+            fitness += lastOriginNbrStep * 8;
+            if (hasChampions) {
+              fitness += computeEdgeNovelty(fastPathBuf, 64, state.edgeFreq) * 550;
+            }
+          } else {
+            if (steps >= 24) fitness += lastOriginNbrStep * 3;
+            if (steps >= 48 && hasChampions) {
+              fitness += computeEdgeNovelty(fastPathBuf, steps, state.edgeFreq) * 550;
+            }
+          }
+
+          if (state.multiOrigin && !isDirectDupe && !isReverseDupe) {
+            const auxSteps = runTourFast(net, auxSq);
+            const auxFit = (auxSteps * auxSteps) + (fastRunIsClosed ? 1800 : (auxSteps >= 24 ? fastRunLastOriginNbrStep * 3 : 0));
+            fitness = fitness * 0.85 + auxFit * 0.15;
+          }
+
+          results[i] = {
+            idx: i,
+            horseId,
+            lineageId,
+            net,
+            steps,
+            fitness,
+            isClosed,
+            isOpen64,
+            isNewExclusive,
+            isDirectDupe,
+            isReverseDupe
+          };
+
+          sumSteps += steps;
+          if (steps > bestSteps || (steps === bestSteps && fitness > bestFitness)) {
+            bestSteps = steps;
+            bestFitness = fitness;
+            bestIdx = i;
+          }
+          if (steps < worstSteps) worstSteps = steps;
+
+          if (state.championPaths.length >= state.targetPaths) break;
+        }
+
+        const evalCount = results.filter(Boolean).length;
+        const meanSteps = sumSteps / Math.max(1, evalCount);
+
+        const isNewRecord = bestSteps > state.globalRecord;
+        if (isNewRecord) state.globalRecord = bestSteps;
+
+        const hadProgress = state.championPaths.length === 0
+          ? (isNewRecord || newPathsThisGen > 0)
+          : (newPathsThisGen > 0);
+
+        if (hadProgress) state.gensWithoutProgress = 0;
+        else state.gensWithoutProgress++;
+
+        const triggerWave = !state.goalReached && state.gensWithoutProgress >= STAGNATION_THRESHOLD;
+
+        state.history.push({
+          gen,
+          best: bestSteps,
+          mean: meanSteps,
+          worst: worstSteps,
+          record: state.globalRecord,
+          newPaths: newPathsThisGen,
+          open64: open64ThisGen,
+          directDupes: directDupesThisGen,
+          reverseDupes: reverseDupesThisGen,
+          bonusPts: bonusPtsThisGen,
+          isWave: triggerWave
+        });
+
+        if (directDupesThisGen > 0 && newPathsThisGen === 0 && reverseDupesThisGen === 0) {
+          pushFeed({
+            type: 'direct',
+            gen,
+            text: `<span class="badge-inline dir">REPETIDO DIRETO</span>Gen #${gen} bloqueou ${directDupesThisGen} ciclo(s) direto(s) já registrados (penalidade 0.45×).`
+          });
+        }
+
+        if (triggerWave && (!state.lastGenWasWave || state.gensWithoutProgress % STAGNATION_THRESHOLD === 0)) {
+          pushFeed({
+            type: 'wave',
+            gen,
+            text: `⚡ Onda de Mutação na Gen #${gen}: ${state.gensWithoutProgress} gerações sem novo ciclo exclusivo. Mutação dobrada (${Math.round(BASE_MUTATION_RATE * 200)}%) + 30% cérebros aleatórios.`
+          });
+        }
+
+        if (state.speed !== 'max' || gen % 5 === 0 || newPathsThisGen > 0) {
+          pushFeed({
+            type: 'summary',
+            gen,
+            text: `Gen #${gen} · Melhor: ${bestSteps}/64 · Média: ${meanSteps.toFixed(1)} · Novos: ${newPathsThisGen} · 64 Ab.: ${open64ThisGen} · ↺Rev: ${reverseDupesThisGen} · Dir: ${directDupesThisGen}`
+          });
+        }
+
+        if (latestDiscovery) {
+          const genes = getCachedDna(latestDiscovery.pathNum, latestDiscovery.lineageId);
+          state.displayedNet = genes ? new KnightNet(state.arch, latestDiscovery.lineageId, genes) : null;
+          state.displayedMeta = {
+            label: `★ Ciclo #${formatInt(latestDiscovery.pathNum)} · Cavalo #${latestDiscovery.horseId} (${formatLineage(latestDiscovery.lineageId)}) · Gen ${gen}`,
+            isClosed: true
+          };
+          state.selectedGalleryPathNum = latestDiscovery.pathNum;
+        } else {
+          const bestRes = results[bestIdx];
+          const suffix = bestRes.isOpen64
+            ? '64/64 Aberto (Ñ fechou)'
+            : (bestRes.isReverseDupe
+              ? '64/64 ↺ Reverso Bloqueado'
+              : (bestRes.isDirectDupe ? '64/64 Repetido Direto' : `${bestRes.steps}/64`));
+          state.displayedNet = bestRes.net.clone(bestRes.lineageId);
+          state.displayedMeta = {
+            label: `Gen ${gen} · Cavalo #${bestRes.horseId} (${formatLineage(bestRes.lineageId)}) · ${suffix}`,
+            isClosed: bestRes.isClosed
+          };
+          state.selectedGalleryPathNum = null;
+        }
+
+        if (state.championPaths.length >= state.targetPaths) {
+          state.goalReached = true;
+          state.running = false;
+          state.visualAnimating = false;
+          refreshDisplayedTour(true);
+          updateAllUI();
+          openVictoryModal();
+          return;
+        }
+
+        evolveNextPopulation(results, triggerWave);
+      }
+
+      function refreshDisplayedTour(jumpToEnd) {
+        if (!state.displayedNet) {
+          state.displayedTour = null;
+          state.inspectStep = 1;
+          state.previewCandIdx = null;
+          return;
+        }
+        state.displayedTour = runTourWithDiagnostics(state.displayedNet, state.startSq);
+        const maxStep = state.displayedTour.path.length;
+        state.inspectStep = jumpToEnd ? maxStep : Math.min(state.inspectStep, maxStep);
+        state.previewCandIdx = null;
+      }
+
+      function loadSavedPath(pathNum) {
+        const item = state.championPaths[pathNum - 1];
+        if (!item) return;
+        state.running = false;
+        state.replayPlaying = false;
+        state.selectOriginMode = false;
+        state.selectedGalleryPathNum = item.pathNum;
+        state.displayedMeta = {
+          label: `★ Ciclo #${formatInt(item.pathNum)} · Cavalo #${item.horseId} (${formatLineage(item.lineageId)}) · Gen ${item.gen}`,
+          isClosed: true
+        };
+
+        const cachedGenes = getCachedDna(item.pathNum, item.lineageId);
+        if (cachedGenes && cachedGenes.length === countGenes(state.arch)) {
+          state.displayedNet = new KnightNet(state.arch, item.lineageId, cachedGenes);
+          refreshDisplayedTour(true);
+        } else {
+          // Ciclo antigo fora do cache de 2.000 DNAs: inspeciona trajeto completo 1..64 no tabuleiro
+          state.displayedNet = null;
+          state.displayedTour = {
+            path: Array.from(item.path),
+            decisions: [],
+            diagnostics: null,
+            isClosed: true,
+            pathOnly: true
+          };
+          state.inspectStep = 64;
+          state.previewCandIdx = null;
+        }
+
+        updateAllUI();
+        showToast(`Ciclo #${formatInt(item.pathNum)} (${formatLineage(item.lineageId)} · Gen ${item.gen}) carregado no tabuleiro.`);
+      }
+
+      function resetSimulation(keepOrigin) {
+        state.running = false;
+        state.replayPlaying = false;
+        state.visualAnimating = false;
+        state.selectOriginMode = false;
+        state.generation = 0;
+        state.globalRecord = 0;
+        state.gensWithoutProgress = 0;
+        state.mutationRate = BASE_MUTATION_RATE;
+        state.mutationSigma = BASE_MUTATION_SIGMA;
+        state.lastGenWasWave = false;
+        state.blockedDirect = 0;
+        state.blockedReverse = 0;
+        state.totalOpen64 = 0;
+        state.goalReached = false;
+        state.elapsedMs = 0;
+        state.gensPerSec = 0;
+        state.rateWindowGens = 0;
+        state.rateWindowStart = performance.now();
+
+        state.seenForwardKeys.clear();
+        state.seenCanonicalKeys.clear();
+        state.edgeFreq.fill(0);
+        state.championPaths = [];
+        state.dnaCache.clear();
+        state.dnaCacheQueue = [];
+        state.lineageChampionDna.clear();
+        state.history = [];
+        state.historyPage = 1;
+        state.feed = [{
+          type: 'summary',
+          gen: 0,
+          text: `Laboratório reiniciado · Origem XY: ${sqToNotation(state.startSq)} · Topologia: ${formatTopology(state.arch)} (${countGenes(state.arch)} genes) · 100 cavalos prontos.`
+        }];
+
+        state.displayedNet = null;
+        state.displayedTour = null;
+        state.displayedMeta = null;
+        state.selectedGalleryPathNum = null;
+        state.inspectStep = 1;
+        state.previewCandIdx = null;
+
+        if (!keepOrigin) state.startSq = 56;
+        initPopulation();
+        closeVictoryModal();
+        updateAllUI();
+      }
+
+      /* ======================================================================
+         9. CACHE DO DOM & HELPERS DE CANVAS
+         ====================================================================== */
+      const els = {};
+
+      function cacheDom() {
+        const ids = [
+          'errorBanner', 'hdrOrigin', 'hdrTopology', 'hdrGenes', 'hdrTime',
+          'btnToggleRun', 'btnStepGen', 'btnReset', 'genRatePill',
+          'inputGoal', 'goalProgressText', 'goalProgressPct', 'goalProgressBar',
+          'victoryBanner', 'victoryBannerText', 'btnOpenVictoryModal',
+          'boardCanvas', 'boardSubtitle', 'btnSelectOriginMode', 'boardProgressPill',
+          'boardAgentLabel', 'boardClosureTag', 'inspectStepLabel',
+          'btnFirstStep', 'btnPrevStep', 'btnPlayReplay', 'btnNextStep', 'btnLastStep',
+          'stepSlider', 'candidateStrip',
+          'btnHidden1', 'btnHidden2', 'sliderH1', 'valH1', 'wrapH2', 'sliderH2', 'valH2',
+          'chkMultiOrigin', 'featureChecks', 'labPreviewTopo', 'labPreviewGenes',
+          'labPendingNote', 'btnApplyLab',
+          'nnCanvas', 'nnContextLabel', 'btnExpandNN', 'nnDiagText', 'featureImpGrid',
+          'cacheInfoPill', 'trendBadge', 'trendDesc',
+          'kpiClosed', 'kpiClosedPct', 'kpiBlockedTotal', 'kpiBlockedSplit',
+          'kpiOpen64', 'kpiGenRecord', 'kpiRateSub', 'kpiMean', 'kpiBestWorstSub',
+          'kpiMutWave', 'kpiStagSub',
+          'chartCanvas', 'chartTooltip', 'tabHistoryCount',
+          'feedCountLabel', 'feedList',
+          'lineageTableBody', 'genTableBody',
+          'historySearch', 'historySort', 'btnExportJson', 'historyTableBody',
+          'historyPageInfo', 'btnPageFirst', 'btnPagePrev', 'btnPageNext', 'btnPageLast',
+          'nnModal', 'btnCloseNNModal', 'nnModalCanvas', 'nnModalTableBody',
+          'victoryModal', 'btnCloseVictoryModal', 'victoryModalSummary',
+          'victoryStatsGrid', 'victoryTopLineages', 'inputNewGoal', 'btnContinueHigherGoal',
+          'btnModalExportJson', 'btnModalInspect', 'toastContainer'
+        ];
+        for (let i = 0; i < ids.length; i++) {
+          const el = document.getElementById(ids[i]);
+          if (!el) throw new Error('Elemento DOM ausente: #' + ids[i]);
+          els[ids[i]] = el;
+        }
+      }
+
+      function prepCanvas(canvas) {
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.floor(rect.width);
+        const h = Math.floor(rect.height);
+        if (w < 10 || h < 10) return null;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const targetW = Math.floor(w * dpr);
+        const targetH = Math.floor(h * dpr);
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w, h };
+      }
+
+      function showToast(msg) {
+        const div = document.createElement('div');
+        div.className = 'toast';
+        div.textContent = msg;
+        els.toastContainer.appendChild(div);
+        requestAnimationFrame(() => div.classList.add('show'));
+        setTimeout(() => {
+          div.classList.remove('show');
+          setTimeout(() => div.remove(), 220);
+        }, 2800);
+      }
+
+      function getActiveDecision() {
+        const tour = state.displayedTour;
+        if (!tour || tour.decisions.length === 0) return null;
+        const decIdx = state.inspectStep - 1;
+        if (decIdx < 0 || decIdx >= tour.decisions.length) {
+          return { isTerminal: true, decision: tour.decisions[tour.decisions.length - 1] };
+        }
+        return { isTerminal: false, decision: tour.decisions[decIdx] };
+      }
+
+      /* ======================================================================
+         10. DESENHO DO TABULEIRO 8x8
+         ====================================================================== */
+      function pathGradientColor(t) {
+        const clamped = Math.max(0, Math.min(1, t));
+        const r = Math.round(6 + clamped * (251 - 6));
+        const g = Math.round(182 + clamped * (191 - 182));
+        const b = Math.round(212 + clamped * (36 - 212));
+        return `rgb(${r}, ${g}, ${b})`;
+      }
+
+      function drawBoard() {
+        const p = prepCanvas(els.boardCanvas);
+        if (!p) return;
+        const { ctx, w, h } = p;
+
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = '#090e1a';
+        ctx.fillRect(0, 0, w, h);
+
+        const pad = 26;
+        const gridSize = Math.max(80, Math.min(w, h) - pad * 2);
+        const cell = gridSize / 8;
+        const ox = (w - gridSize) / 2;
+        const oy = (h - gridSize) / 2;
+
+        const tour = state.displayedTour;
+        const path = tour ? tour.path : [state.startSq];
+        const visibleCount = Math.min(state.inspectStep, path.length);
+        const showClosedArrow = Boolean(tour && tour.isClosed && visibleCount === 64);
+
+        const visitedStep = new Int8Array(64);
+        for (let i = 0; i < visibleCount; i++) visitedStep[path[i]] = i + 1;
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '700 11px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let c = 0; c < 8; c++) {
+          ctx.fillText(FILES[c], ox + c * cell + cell / 2, oy - 12);
+          ctx.fillText(FILES[c], ox + c * cell + cell / 2, oy + gridSize + 13);
+        }
+        for (let r = 0; r < 8; r++) {
+          const rankStr = String(8 - r);
+          ctx.fillText(rankStr, ox - 13, oy + r * cell + cell / 2);
+          ctx.fillText(rankStr, ox + gridSize + 13, oy + r * cell + cell / 2);
+        }
+
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const sq = r * 8 + c;
+            const x = ox + c * cell;
+            const y = oy + r * cell;
+            ctx.fillStyle = (r + c) % 2 === 0 ? '#1b263c' : '#11192a';
+            ctx.fillRect(x, y, cell, cell);
+
+            const st = visitedStep[sq];
+            if (st > 0) {
+              const t = (st - 1) / 63;
+              if (st === 1) ctx.fillStyle = showClosedArrow ? 'rgba(251, 191, 36, 0.32)' : 'rgba(6, 182, 212, 0.22)';
+              else if (st === 64) ctx.fillStyle = showClosedArrow ? 'rgba(16, 185, 129, 0.30)' : 'rgba(244, 63, 94, 0.24)';
+              else ctx.fillStyle = `rgba(16, 185, 129, ${(0.07 + t * 0.14).toFixed(3)})`;
+              ctx.fillRect(x + 1, y + 1, cell - 2, cell - 2);
+            }
+
+            if (sq === state.startSq) {
+              ctx.strokeStyle = showClosedArrow ? '#fbbf24' : '#22d3ee';
+              ctx.lineWidth = showClosedArrow ? 2.5 : 2;
+              ctx.strokeRect(x + 2, y + 2, cell - 4, cell - 4);
+
+              ctx.fillStyle = showClosedArrow ? '#fde68a' : '#67e8f9';
+              ctx.font = `700 ${Math.max(8, Math.round(cell * 0.19))}px ui-monospace, monospace`;
+              ctx.textAlign = 'left';
+              ctx.textBaseline = 'top';
+              ctx.fillText('1/↺', x + 4, y + 3);
+            }
+          }
+        }
+
+        // Casas candidatas da decisão atual
+        const activeDec = getActiveDecision();
+        if (activeDec && !activeDec.isTerminal && !state.selectOriginMode) {
+          const dec = activeDec.decision;
+          for (let i = 0; i < dec.candidates.length; i++) {
+            const cand = dec.candidates[i];
+            const cr = cand.sq >> 3;
+            const cc = cand.sq & 7;
+            const cx = ox + cc * cell;
+            const cy = oy + cr * cell;
+            const isChosen = i === dec.chosenIdx;
+            const isPreview = state.previewCandIdx === i;
+
+            ctx.save();
+            ctx.fillStyle = isPreview
+              ? 'rgba(251, 191, 36, 0.24)'
+              : (isChosen ? 'rgba(16, 185, 129, 0.16)' : 'rgba(6, 182, 212, 0.10)');
+            ctx.fillRect(cx + 2, cy + 2, cell - 4, cell - 4);
+
+            ctx.strokeStyle = isPreview ? '#fbbf24' : (isChosen ? '#34d399' : '#38bdf8');
+            ctx.lineWidth = isPreview ? 2.4 : 1.5;
+            if (!isChosen && !isPreview) ctx.setLineDash([4, 3]);
+            ctx.strokeRect(cx + 3, cy + 3, cell - 6, cell - 6);
+            ctx.restore();
+
+            ctx.fillStyle = isPreview ? '#fef3c7' : (isChosen ? '#a7f3d0' : '#bae6fd');
+            ctx.font = `700 ${Math.max(8, Math.round(cell * 0.18))}px ui-monospace, monospace`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText(cand.score.toFixed(1), cx + cell / 2, cy + cell - 4);
+          }
+        }
+
+        // Linhas do trajeto
+        if (visibleCount > 1) {
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          for (let i = 0; i < visibleCount - 1; i++) {
+            const sqA = path[i];
+            const sqB = path[i + 1];
+            const ax = ox + (sqA & 7) * cell + cell / 2;
+            const ay = oy + (sqA >> 3) * cell + cell / 2;
+            const bx = ox + (sqB & 7) * cell + cell / 2;
+            const by = oy + (sqB >> 3) * cell + cell / 2;
+
+            ctx.strokeStyle = pathGradientColor(i / Math.max(1, visibleCount - 1));
+            ctx.lineWidth = Math.max(2, cell * 0.062);
+            ctx.globalAlpha = showClosedArrow ? 0.72 : 0.85;
+            ctx.beginPath();
+            ctx.moveTo(ax, ay);
+            ctx.lineTo(bx, by);
+            ctx.stroke();
+          }
+          ctx.globalAlpha = 1;
+        }
+
+        // Seta pulsante 64 -> ↺ XY
+        if (showClosedArrow) {
+          const sq64 = path[63];
+          const sq1 = path[0];
+          const x1 = ox + (sq64 & 7) * cell + cell / 2;
+          const y1 = oy + (sq64 >> 3) * cell + cell / 2;
+          const x2 = ox + (sq1 & 7) * cell + cell / 2;
+          const y2 = oy + (sq1 >> 3) * cell + cell / 2;
+          const angle = Math.atan2(y2 - y1, x2 - x1);
+          const trim = cell * 0.34;
+          const tx = x2 - Math.cos(angle) * trim;
+          const ty = y2 - Math.sin(angle) * trim;
+          const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.006);
+
+          ctx.save();
+          ctx.shadowColor = 'rgba(251, 191, 36, 0.92)';
+          ctx.shadowBlur = 10 + pulse * 10;
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = Math.max(3.6, cell * (0.095 + pulse * 0.025));
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(tx, ty);
+          ctx.stroke();
+
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = '#6ee7b7';
+          ctx.lineWidth = Math.max(1.5, cell * 0.036);
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(tx, ty);
+          ctx.stroke();
+
+          const headLen = Math.max(10, cell * 0.28);
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.moveTo(tx + Math.cos(angle) * 5, ty + Math.sin(angle) * 5);
+          ctx.lineTo(tx - headLen * Math.cos(angle - Math.PI / 6), ty - headLen * Math.sin(angle - Math.PI / 6));
+          ctx.lineTo(tx - headLen * Math.cos(angle + Math.PI / 6), ty - headLen * Math.sin(angle + Math.PI / 6));
+          ctx.closePath();
+          ctx.fill();
+
+          const mx = (x1 + tx) / 2;
+          const my = (y1 + ty) / 2;
+          const badgeText = `64 → ↺ ${sqToNotation(sq1)}`;
+          ctx.font = '700 10px ui-monospace, monospace';
+          const tw = ctx.measureText(badgeText).width + 12;
+          ctx.fillStyle = 'rgba(9, 13, 22, 0.92)';
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.roundRect ? ctx.roundRect(mx - tw / 2, my - 10, tw, 20, 6) : ctx.rect(mx - tw / 2, my - 10, tw, 20);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#fef3c7';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(badgeText, mx, my + 0.5);
+          ctx.restore();
+        }
+
+        // Rastro numerado
+        const currentSq = path[visibleCount - 1];
+        for (let i = 0; i < visibleCount; i++) {
+          const sq = path[i];
+          if (sq === currentSq) continue;
+          const cx = ox + (sq & 7) * cell + cell / 2;
+          const cy = oy + (sq >> 3) * cell + cell / 2;
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, cell * 0.23, 0, Math.PI * 2);
+          ctx.fillStyle = '#090e1a';
+          ctx.fill();
+          ctx.lineWidth = i === 0 ? 2 : 1.5;
+          ctx.strokeStyle = i === 0 ? '#22d3ee' : pathGradientColor(i / 63);
+          ctx.stroke();
+
+          ctx.fillStyle = '#f1f5f9';
+          ctx.font = `700 ${Math.max(9, Math.round(cell * 0.22))}px ui-monospace, monospace`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(i + 1), cx, cy + 0.5);
+        }
+
+        // Cavalo na posição atual
+        const kx = ox + (currentSq & 7) * cell + cell / 2;
+        const ky = oy + (currentSq >> 3) * cell + cell / 2;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(kx, ky, cell * 0.35, 0, Math.PI * 2);
+        const grad = ctx.createRadialGradient(kx - 3, ky - 3, 2, kx, ky, cell * 0.36);
+        if (showClosedArrow) {
+          grad.addColorStop(0, '#fde68a');
+          grad.addColorStop(1, '#d97706');
+        } else if (visibleCount === 64) {
+          grad.addColorStop(0, '#fda4af');
+          grad.addColorStop(1, '#be123c');
+        } else {
+          grad.addColorStop(0, '#34d399');
+          grad.addColorStop(1, '#047857');
+        }
+        ctx.fillStyle = grad;
+        ctx.shadowColor = showClosedArrow ? 'rgba(251, 191, 36, 0.85)' : 'rgba(16, 185, 129, 0.65)';
+        ctx.shadowBlur = 14;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = '#04120c';
+        ctx.font = `700 ${Math.round(cell * 0.48)}px serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('♞', kx, ky + cell * 0.03);
+        ctx.restore();
+
+        ctx.fillStyle = '#fde68a';
+        ctx.font = `700 ${Math.max(9, Math.round(cell * 0.19))}px ui-monospace, monospace`;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'top';
+        ctx.fillText(String(visibleCount), ox + (currentSq & 7) * cell + cell - 4, oy + (currentSq >> 3) * cell + 3);
+
+        ctx.strokeStyle = state.selectOriginMode ? '#fbbf24' : '#334155';
+        ctx.lineWidth = state.selectOriginMode ? 2.5 : 1.5;
+        ctx.strokeRect(ox, oy, gridSize, gridSize);
+
+        els.boardCanvas._geom = { ox, oy, cell, gridSize };
+      }
+
+      /* ======================================================================
+         11. DESENHO DO GRAFO DIAGNÓSTICO DA REDE NEURAL
+         ====================================================================== */
+      function activationColor(val) {
+        const v = Math.max(-1, Math.min(1, val));
+        if (v >= 0) {
+          const r = Math.round(51 + v * (16 - 51));
+          const g = Math.round(65 + v * (185 - 65));
+          const b = Math.round(85 + v * (129 - 85));
+          return `rgb(${r},${g},${b})`;
+        }
+        const a = -v;
+        const r = Math.round(51 + a * (6 - 51));
+        const g = Math.round(65 + a * (182 - 65));
+        const b = Math.round(85 + a * (212 - 85));
+        return `rgb(${r},${g},${b})`;
+      }
+
+      function getCurrentTrace() {
+        const activeDec = getActiveDecision();
+        if (!activeDec || !activeDec.decision) return null;
+        const dec = activeDec.decision;
+        const idx = (state.previewCandIdx !== null && state.previewCandIdx < dec.candidates.length)
+          ? state.previewCandIdx
+          : dec.chosenIdx;
+        return {
+          cand: dec.candidates[idx],
+          isPreview: state.previewCandIdx !== null && state.previewCandIdx !== dec.chosenIdx
+        };
+      }
+
+      function drawNeuralNetwork(canvas, detailed) {
+        const p = prepCanvas(canvas);
+        if (!p) return;
+        const { ctx, w, h } = p;
+
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = '#090e1a';
+        ctx.fillRect(0, 0, w, h);
+
+        if (state.displayedTour && state.displayedTour.pathOnly) {
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '600 12px ui-sans-serif, system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('Ciclo histórico fora do cache de 2.000 DNAs.', w / 2, h / 2 - 10);
+          ctx.fillStyle = '#64748b';
+          ctx.font = '500 11px ui-sans-serif, system-ui, sans-serif';
+          ctx.fillText('O trajeto completo 1..64 permanece totalmente inspecionável no tabuleiro 8×8.', w / 2, h / 2 + 12);
+          return;
+        }
+
+        const net = state.displayedNet || state.population[0];
+        if (!net) return;
+        const arch = net.arch;
+        const weights = net.extractWeights();
+        const diag = state.displayedTour ? state.displayedTour.diagnostics : null;
+        const traceWrap = getCurrentTrace();
+        const trace = traceWrap ? traceWrap.cand : null;
+
+        const padTop = 28;
+        const padBot = 14;
+        const usableH = Math.max(80, h - padTop - padBot);
+        const padLeft = detailed ? 128 : 96;
+        const padRight = detailed ? 82 : 66;
+        const usableW = Math.max(120, w - padLeft - padRight);
+
+        const numCols = arch.numHidden === 2 ? 4 : 3;
+        const colX = [];
+        for (let c = 0; c < numCols; c++) colX.push(padLeft + (usableW * c) / (numCols - 1));
+
+        const activeMap = new Map();
+        for (let i = 0; i < arch.activeInputs.length; i++) activeMap.set(arch.activeInputs[i], i);
+
+        const inNodes = [];
+        for (let i = 0; i < 8; i++) {
+          inNodes.push({
+            x: colX[0],
+            y: padTop + (usableH * (i + 0.5)) / 8,
+            featIdx: i,
+            activeIdx: activeMap.has(i) ? activeMap.get(i) : -1,
+            enabled: activeMap.has(i)
+          });
+        }
+
+        const h1Nodes = [];
+        for (let j = 0; j < arch.h1; j++) h1Nodes.push({ x: colX[1], y: padTop + (usableH * (j + 0.5)) / arch.h1, idx: j });
+
+        const h2Nodes = [];
+        if (arch.numHidden === 2) {
+          for (let k = 0; k < arch.h2; k++) h2Nodes.push({ x: colX[2], y: padTop + (usableH * (k + 0.5)) / arch.h2, idx: k });
+        }
+
+        const outNode = { x: colX[numCols - 1], y: padTop + usableH / 2 };
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = `700 ${detailed ? 11 : 10}px ui-monospace, monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`ENTRADAS (${arch.activeInputs.length}/8)`, colX[0], 13);
+        ctx.fillText(`OCULTA 1 (${arch.h1})`, colX[1], 13);
+        if (arch.numHidden === 2) ctx.fillText(`OCULTA 2 (${arch.h2})`, colX[2], 13);
+        ctx.fillText('SAÍDA', outNode.x, 13);
+
+        function drawSynapse(x1, y1, x2, y2, wVal, dimmed) {
+          const absW = Math.abs(wVal);
+          if (absW < 0.04) return;
+          const norm = Math.min(1, absW / 2.2);
+          const alpha = dimmed ? norm * 0.14 : (0.12 + norm * 0.72);
+          ctx.strokeStyle = wVal >= 0
+            ? `rgba(16, 185, 129, ${alpha.toFixed(2)})`
+            : `rgba(244, 63, 94, ${alpha.toFixed(2)})`;
+          ctx.lineWidth = Math.max(0.6, norm * (detailed ? 3.2 : 2.4));
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        }
+
+        for (let j = 0; j < arch.h1; j++) {
+          const h1Off = Boolean(diag && diag.h1Stats[j].status === 'OFF');
+          for (let i = 0; i < 8; i++) {
+            if (!inNodes[i].enabled) continue;
+            drawSynapse(inNodes[i].x, inNodes[i].y, h1Nodes[j].x, h1Nodes[j].y, weights.wInH1[j][inNodes[i].activeIdx], h1Off);
+          }
+        }
+
+        if (arch.numHidden === 1) {
+          for (let j = 0; j < arch.h1; j++) {
+            const h1Off = Boolean(diag && diag.h1Stats[j].status === 'OFF');
+            drawSynapse(h1Nodes[j].x, h1Nodes[j].y, outNode.x, outNode.y, weights.wH1Out[j], h1Off);
+          }
+        } else {
+          for (let k = 0; k < arch.h2; k++) {
+            const h2Off = Boolean(diag && diag.h2Stats[k].status === 'OFF');
+            for (let j = 0; j < arch.h1; j++) {
+              const h1Off = Boolean(diag && diag.h1Stats[j].status === 'OFF');
+              drawSynapse(h1Nodes[j].x, h1Nodes[j].y, h2Nodes[k].x, h2Nodes[k].y, weights.wH1H2[k][j], h1Off || h2Off);
+            }
+            drawSynapse(h2Nodes[k].x, h2Nodes[k].y, outNode.x, outNode.y, weights.wH2Out[k], h2Off);
+          }
+        }
+
+        const rIn = detailed ? 11 : 8.5;
+        for (let i = 0; i < 8; i++) {
+          const n = inNodes[i];
+          const val = trace ? trace.inputs[i] : 0;
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, rIn, 0, Math.PI * 2);
+          ctx.fillStyle = n.enabled ? activationColor(val * 2 - 1) : '#1e293b';
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = n.enabled ? '#94a3b8' : '#334155';
+          ctx.stroke();
+
+          ctx.fillStyle = n.enabled ? '#e2e8f0' : '#475569';
+          ctx.font = `600 ${detailed ? 11 : 9.5}px ui-monospace, monospace`;
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          const impTxt = (diag && n.enabled) ? ` ${diag.inputImportance[i].toFixed(0)}%` : '';
+          ctx.fillText(INPUT_DEFS[i].short + impTxt, n.x - rIn - 6, n.y);
+
+          if (n.enabled && trace) {
+            ctx.fillStyle = '#041016';
+            ctx.font = `700 ${detailed ? 9 : 8}px ui-monospace, monospace`;
+            ctx.textAlign = 'center';
+            ctx.fillText(val.toFixed(1), n.x, n.y + 0.5);
+          }
+        }
+
+        function drawHiddenLayer(nodes, stats, actArr) {
+          const rH = Math.min(detailed ? 15 : 11, Math.max(7.5, usableH / (nodes.length * 2.7)));
+          for (let j = 0; j < nodes.length; j++) {
+            const n = nodes[j];
+            const st = stats ? stats[j] : null;
+            const act = actArr ? actArr[j] : 0;
+            const status = st ? st.status : 'ATIVO';
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(n.x, n.y, rH, 0, Math.PI * 2);
+            ctx.fillStyle = status === 'OFF' ? '#1e293b' : activationColor(act);
+            ctx.fill();
+
+            if (status === 'SAT') {
+              ctx.setLineDash([3, 2]);
+              ctx.strokeStyle = '#fbbf24';
+              ctx.lineWidth = 2.2;
+            } else if (status === 'OFF') {
+              ctx.strokeStyle = '#475569';
+              ctx.lineWidth = 1.4;
+            } else {
+              ctx.strokeStyle = '#f8fafc';
+              ctx.lineWidth = 1.6;
+            }
+            ctx.stroke();
+            ctx.restore();
+
+            if (st) {
+              const badge = status === 'ATIVO' ? `${st.contribPct.toFixed(0)}%` : status;
+              ctx.fillStyle = status === 'SAT' ? '#fbbf24' : (status === 'OFF' ? '#94a3b8' : '#a7f3d0');
+              ctx.font = `700 ${detailed ? 10 : 8.5}px ui-monospace, monospace`;
+              ctx.textAlign = 'left';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(badge, n.x + rH + 5, n.y);
+            }
+          }
+        }
+
+        drawHiddenLayer(h1Nodes, diag ? diag.h1Stats : null, trace ? trace.h1 : null);
+        if (arch.numHidden === 2) drawHiddenLayer(h2Nodes, diag ? diag.h2Stats : null, trace ? trace.h2 : null);
+
+        const rOut = detailed ? 19 : 15;
+        ctx.beginPath();
+        ctx.arc(outNode.x, outNode.y, rOut, 0, Math.PI * 2);
+        ctx.fillStyle = trace ? (trace.score >= 0 ? '#059669' : '#0284c7') : '#1e293b';
+        ctx.fill();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = traceWrap && traceWrap.isPreview ? '#fbbf24' : '#f8fafc';
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `700 ${detailed ? 11 : 9.5}px ui-monospace, monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(trace ? trace.score.toFixed(2) : '—', outNode.x, outNode.y + 0.5);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = `600 ${detailed ? 10.5 : 9}px ui-monospace, monospace`;
+        ctx.fillText('Nota', outNode.x, outNode.y + rOut + 12);
+      }
+
+      /* ======================================================================
+         12. GRÁFICO DE EVOLUÇÃO COM DOWNSAMPLING AUTOMÁTICO (>1000 GERAÇÕES)
+         ====================================================================== */
+      function getChartPoints() {
+        const hist = state.history;
+        const maxPts = 360;
+        if (hist.length <= maxPts) return hist;
+
+        const sampled = [];
+        const step = hist.length / maxPts;
+        for (let b = 0; b < maxPts; b++) {
+          const start = Math.floor(b * step);
+          const end = Math.min(hist.length, Math.floor((b + 1) * step));
+          let best = 0, worst = 64, record = 0, sumMean = 0, newPaths = 0, open64 = 0, directDupes = 0, reverseDupes = 0, bonusPts = 0;
+          let isWave = false;
+          const cnt = Math.max(1, end - start);
+          for (let i = start; i < end; i++) {
+            const h = hist[i];
+            if (h.best > best) best = h.best;
+            if (h.worst < worst) worst = h.worst;
+            if (h.record > record) record = h.record;
+            sumMean += h.mean;
+            newPaths += h.newPaths;
+            open64 += h.open64;
+            directDupes += h.directDupes;
+            reverseDupes += h.reverseDupes;
+            bonusPts += h.bonusPts;
+            if (h.isWave) isWave = true;
+          }
+          sampled.push({
+            gen: hist[end - 1].gen,
+            best,
+            mean: sumMean / cnt,
+            worst,
+            record,
+            newPaths,
+            open64,
+            directDupes,
+            reverseDupes,
+            bonusPts,
+            isWave
+          });
+        }
+        return sampled;
+      }
+
+      function drawChart() {
+        const p = prepCanvas(els.chartCanvas);
+        if (!p) return;
+        const { ctx, w, h } = p;
+
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = '#090e1a';
+        ctx.fillRect(0, 0, w, h);
+
+        const padL = 38, padR = 14, padT = 24, padB = 24;
+        const plotW = Math.max(40, w - padL - padR);
+        const plotH = Math.max(40, h - padT - padB);
+
+        ctx.font = '600 10px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        for (let v = 0; v <= 64; v += 16) {
+          const y = padT + plotH - (v / 64) * plotH;
+          ctx.strokeStyle = v === 64 ? 'rgba(251, 191, 36, 0.3)' : 'rgba(51, 65, 85, 0.5)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(padL + plotW, y);
+          ctx.stroke();
+
+          ctx.fillStyle = v === 64 ? '#fbbf24' : '#64748b';
+          ctx.fillText(String(v), padL - 6, y);
+        }
+
+        const legends = [
+          { label: 'Recorde', color: '#f59e0b' },
+          { label: 'Melhor Gen', color: '#10b981' },
+          { label: 'Média (100)', color: '#06b6d4' },
+          { label: 'Pior Gen', color: '#64748b' },
+          { label: '★ Novo Fechado', color: '#fbbf24' }
+        ];
+        let lx = padL;
+        ctx.textAlign = 'left';
+        ctx.font = '600 10px ui-sans-serif, system-ui, sans-serif';
+        for (let i = 0; i < legends.length; i++) {
+          ctx.fillStyle = legends[i].color;
+          ctx.fillRect(lx, 8, 9, 4);
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillText(legends[i].label, lx + 12, 10);
+          lx += ctx.measureText(legends[i].label).width + 24;
+        }
+
+        const pts = getChartPoints();
+        if (pts.length === 0) {
+          ctx.fillStyle = '#475569';
+          ctx.font = '600 12px ui-sans-serif, system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('A curva de evolução dos 100 cavalos aparecerá aqui após a Geração 1.', padL + plotW / 2, padT + plotH / 2);
+          els.chartCanvas._geom = null;
+          return;
+        }
+
+        const maxIdx = Math.max(1, pts.length - 1);
+        const xFor = (i) => padL + (pts.length === 1 ? plotW * 0.5 : (i / maxIdx) * plotW);
+        const yFor = (val) => padT + plotH - (Math.max(0, Math.min(64, val)) / 64) * plotH;
+
+        for (let i = 0; i < pts.length; i++) {
+          if (pts[i].isWave) {
+            const x = xFor(i);
+            ctx.fillStyle = 'rgba(244, 63, 94, 0.12)';
+            ctx.fillRect(x - 1.5, padT, 3, plotH);
+          }
+        }
+
+        function drawLine(key, color, width) {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.beginPath();
+          for (let i = 0; i < pts.length; i++) {
+            const x = xFor(i);
+            const y = yFor(pts[i][key]);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+
+        drawLine('worst', '#64748b', 1.2);
+        drawLine('mean', '#06b6d4', 1.9);
+        drawLine('best', '#10b981', 1.8);
+        drawLine('record', '#f59e0b', 2.2);
+
+        for (let i = 0; i < pts.length; i++) {
+          if (pts[i].newPaths > 0) {
+            const x = xFor(i);
+            const y = yFor(64);
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath();
+            ctx.arc(x, y, 3.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#090e1a';
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
+          }
+        }
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '600 10px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('Gen 1', padL + 16, h - 9);
+        if (pts.length > 1) {
+          ctx.fillText('Gen ' + formatInt(pts[pts.length - 1].gen), padL + plotW - 24, h - 9);
+        }
+
+        els.chartCanvas._geom = { padL, plotW, padT, plotH, pts };
+      }
+
+      /* ======================================================================
+         13. ATUALIZAÇÃO DE UI, TENDÊNCIA, DIAGNÓSTICO E TABELAS PAGINADAS
+         ====================================================================== */
+      function computeTrend() {
+        if (state.goalReached) {
+          return {
+            cls: 'done',
+            label: '★ Meta Atingida',
+            desc: `${formatInt(state.championPaths.length)} ciclos exclusivos não-reversíveis em ${formatInt(state.generation)} gerações (↺ ${formatInt(state.blockedReverse)} reversos bloqueados).`
+          };
+        }
+        if (state.history.length === 0) {
+          return {
+            cls: 'idle',
+            label: '● Aguardando Início',
+            desc: '100 cavalos (L-01 a L-100) iniciarão com pesos aleatórios buscando fechar ciclos não-reversíveis em XY.'
+          };
+        }
+        if (state.gensWithoutProgress >= STAGNATION_THRESHOLD) {
+          return {
+            cls: 'wave',
+            label: '⚡ Estagnado — Onda de Mutação Ativa',
+            desc: `${state.gensWithoutProgress} gerações sem novo ciclo exclusivo. Mutação dobrada (${Math.round(state.mutationRate * 100)}%) + 30% cérebros aleatórios.`
+          };
+        }
+        if (state.gensWithoutProgress >= 10) {
+          return {
+            cls: 'stagnating',
+            label: '⚠ Começando a Estagnar',
+            desc: `${state.gensWithoutProgress} gerações sem novo ciclo exclusivo. Onda de Mutação aos ${STAGNATION_THRESHOLD}.`
+          };
+        }
+        const last = state.history[state.history.length - 1];
+        if (last.newPaths > 0 || (state.championPaths.length === 0 && state.gensWithoutProgress <= 1)) {
+          return {
+            cls: 'fast',
+            label: '▲ Evoluindo Rápido',
+            desc: state.championPaths.length > 0
+              ? `Novos ciclos exclusivos sendo descobertos! ${formatInt(state.championPaths.length)} / ${formatInt(state.targetPaths)} acumulados.`
+              : `População evoluindo rapidamente (Recorde: ${state.globalRecord}/64).`
+          };
+        }
+        if (state.gensWithoutProgress <= 4) {
+          return {
+            cls: 'evolving',
+            label: '↗ Evoluindo',
+            desc: 'Explorando novas arestas raras via matriz O(64) para fechar ciclos inéditos em XY.'
+          };
+        }
+        return {
+          cls: 'stable',
+          label: '◆ Estabilizando',
+          desc: 'Refinando pesos para descobrir rotas não-reversíveis ainda não registradas.'
+        };
+      }
+
+      function getSortedLineages() {
+        return Array.from(state.lineageStats.values())
+          .filter(l => l.pathsCount > 0)
+          .sort((a, b) => (b.totalPts - a.totalPts) || (b.pathsCount - a.pathsCount) || (a.lineageId - b.lineageId));
+      }
+
+      function updateDiagnosticsUI() {
+        const tour = state.displayedTour;
+        const arch = state.displayedNet ? state.displayedNet.arch : state.arch;
+        const activeSet = new Set(arch.activeInputs);
+        const diag = tour ? tour.diagnostics : null;
+
+        let impHtml = '';
+        for (let i = 0; i < 8; i++) {
+          const enabled = activeSet.has(i);
+          const pct = (diag && enabled) ? diag.inputImportance[i] : 0;
+          impHtml += `
+            <div class="feat-imp-item${enabled ? '' : ' disabled'}">
+              <div class="feat-imp-top">
+                <span>${INPUT_DEFS[i].short}</span>
+                <strong>${enabled ? pct.toFixed(0) + '%' : 'OFF'}</strong>
+              </div>
+              <div class="feat-imp-bar">
+                <div class="feat-imp-fill" style="width:${Math.min(100, pct).toFixed(1)}%"></div>
+              </div>
+            </div>
+          `;
+        }
+        els.featureImpGrid.innerHTML = impHtml;
+
+        if (tour && tour.pathOnly) {
+          els.nnDiagText.innerHTML = '<strong>Modo Trajeto Histórico:</strong> Este ciclo é mais antigo que o cache de 2.000 DNAs. O trajeto 1..64 está completo no tabuleiro.';
+          els.nnContextLabel.textContent = 'Trajeto histórico carregado (sem pesos neurais em cache)';
+          return;
+        }
+
+        if (!diag) {
+          els.nnDiagText.textContent = 'Inicie o treinamento para calcular o Índice de Contribuição Efetiva (|w_saída| × σ) de cada neurônio oculto e a importância das 8 entradas.';
+          return;
+        }
+
+        const allStats = diag.h1Stats.concat(diag.h2Stats);
+        let activeCnt = 0, satCnt = 0, offCnt = 0;
+        for (let i = 0; i < allStats.length; i++) {
+          if (allStats[i].status === 'ATIVO') activeCnt++;
+          else if (allStats[i].status === 'SAT') satCnt++;
+          else offCnt++;
+        }
+
+        let topFeat = 0, topVal = -1;
+        for (let i = 0; i < 8; i++) {
+          if (activeSet.has(i) && diag.inputImportance[i] > topVal) {
+            topVal = diag.inputImportance[i];
+            topFeat = i;
+          }
+        }
+
+        let advice = 'Dimensionamento equilibrado.';
+        if (offCnt + satCnt >= Math.ceil(allStats.length * 0.45)) {
+          advice = 'Muitos neurônios ociosos/saturados — vale testar reduzir a camada oculta.';
+        } else if (activeCnt === allStats.length && state.championPaths.length === 0 && state.generation > 25) {
+          advice = 'Todos os neurônios em carga alta — considere testar mais neurônios ou 2 camadas.';
+        }
+
+        els.nnDiagText.innerHTML =
+          `<strong>${activeCnt} ATIVOS</strong> · <strong style="color:#fbbf24;">${satCnt} SAT</strong> · <strong style="color:#94a3b8;">${offCnt} OFF</strong> ` +
+          `(${diag.totalEvals} avaliações) · Entrada dominante: <strong style="color:#67e8f9;">${INPUT_DEFS[topFeat].label} (${topVal.toFixed(0)}%)</strong>. ${advice}`;
+
+        const traceWrap = getCurrentTrace();
+        if (traceWrap) {
+          const prefix = traceWrap.isPreview ? 'Testando candidata descartada' : 'Jogada escolhida pela rede';
+          els.nnContextLabel.textContent = `${prefix}: casa ${sqToNotation(traceWrap.cand.sq)} · Nota = ${traceWrap.cand.score.toFixed(2)}`;
+        } else {
+          els.nnContextLabel.textContent = 'Avaliador de jogada (Move Scorer) · Contribuição efetiva |w_saída| × σ';
+        }
+      }
+
+      function updateInspectorUI() {
+        const tour = state.displayedTour;
+        const maxStep = tour ? tour.path.length : 1;
+        els.stepSlider.max = String(maxStep);
+        state.inspectStep = Math.max(1, Math.min(maxStep, state.inspectStep));
+        els.stepSlider.value = String(state.inspectStep);
+
+        const currSq = tour ? tour.path[state.inspectStep - 1] : state.startSq;
+        const isClosedEnd = Boolean(tour && tour.isClosed && state.inspectStep === 64);
+
+        els.boardProgressPill.textContent = isClosedEnd
+          ? `64 → ↺ ${sqToNotation(state.startSq)}`
+          : `${state.inspectStep} / ${maxStep}`;
+        els.inspectStepLabel.textContent = isClosedEnd
+          ? `Passo 64 / 64 (${sqToNotation(currSq)} → ↺ ${sqToNotation(state.startSq)})`
+          : `Passo ${state.inspectStep} / ${maxStep} (${sqToNotation(currSq)})`;
+        els.btnPlayReplay.textContent = state.replayPlaying ? '⏸ Pausar' : '▶ Animar';
+
+        if (!tour) {
+          els.candidateStrip.innerHTML = '<span style="font-size:0.73rem; color:var(--text-muted);">Inicie o treinamento ou avance +1 geração para inspecionar as notas da rede neural.</span>';
+          return;
+        }
+
+        if (tour.pathOnly) {
+          els.candidateStrip.innerHTML = '<span style="font-size:0.73rem; color:#94a3b8;">Trajeto histórico sem cache de DNA: navegue livremente pelos 64 saltos usando o slider ou o botão Animar.</span>';
+          return;
+        }
+
+        const activeDec = getActiveDecision();
+        if (!activeDec || activeDec.isTerminal) {
+          if (tour.isClosed) {
+            els.candidateStrip.innerHTML = `<span style="font-size:0.75rem; color:#fcd34d; font-weight:700;">🏆 Ciclo Fechado 64/64! A 64ª casa (${sqToNotation(tour.path[63])}) retorna em 1 salto em L para ${sqToNotation(state.startSq)}.</span>`;
+          } else if (tour.path.length === 64) {
+            els.candidateStrip.innerHTML = `<span style="font-size:0.74rem; color:#fb923c; font-weight:700;">⚠️ 64/64 Aberto (Não fechou): ${sqToNotation(tour.path[63])} não alcança ${sqToNotation(state.startSq)} em 1 salto.</span>`;
+          } else {
+            els.candidateStrip.innerHTML = '<span style="font-size:0.74rem; color:#fda4af;">Fim da tentativa (beco sem saída). Use o slider para inspecionar decisões anteriores.</span>';
+          }
+          return;
+        }
+
+        const dec = activeDec.decision;
+        const indexed = dec.candidates.map((c, idx) => ({ c, idx })).sort((a, b) => b.c.score - a.c.score);
+        els.candidateStrip.innerHTML = indexed.map(({ c, idx }) => {
+          const isChosen = idx === dec.chosenIdx;
+          const isPreview = state.previewCandIdx === idx;
+          return `<button type="button" class="cand-chip${isChosen ? ' chosen' : ''}${isPreview ? ' previewing' : ''}" data-cand-idx="${idx}">${isChosen ? '★ ' : ''}${sqToNotation(c.sq)}: ${c.score.toFixed(2)}</button>`;
+        }).join('');
+      }
+
+      function renderPaginatedHistory() {
+        const totalAll = state.championPaths.length;
+        els.tabHistoryCount.textContent = formatInt(totalAll);
+
+        if (totalAll === 0) {
+          els.historyTableBody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:16px;">Os ciclos fechados exclusivos descobertos aparecerão aqui.</td></tr>';
+          els.historyPageInfo.textContent = 'Página 1 de 1 (0 itens)';
+          els.btnPageFirst.disabled = els.btnPagePrev.disabled = els.btnPageNext.disabled = els.btnPageLast.disabled = true;
+          return;
+        }
+
+        const q = state.historySearch.trim().toLowerCase();
+        let filteredIndices = null;
+        if (q.length > 0) {
+          filteredIndices = [];
+          for (let i = 0; i < totalAll; i++) {
+            const p = state.championPaths[i];
+            const linStr = formatLineage(p.lineageId).toLowerCase();
+            if (
+              String(p.pathNum).includes(q) ||
+              String(p.gen).includes(q) ||
+              linStr.includes(q) ||
+              ('#' + p.pathNum).includes(q)
+            ) {
+              filteredIndices.push(i);
+            }
+          }
+        }
+
+        const totalFiltered = filteredIndices ? filteredIndices.length : totalAll;
+        const totalPages = Math.max(1, Math.ceil(totalFiltered / PAGE_SIZE));
+        state.historyPage = Math.max(1, Math.min(totalPages, state.historyPage));
+
+        els.historyPageInfo.textContent = `Página ${formatInt(state.historyPage)} de ${formatInt(totalPages)} (${formatInt(totalFiltered)} ciclo${totalFiltered === 1 ? '' : 's'})`;
+        els.btnPageFirst.disabled = els.btnPagePrev.disabled = (state.historyPage <= 1);
+        els.btnPageNext.disabled = els.btnPageLast.disabled = (state.historyPage >= totalPages);
+
+        if (totalFiltered === 0) {
+          els.historyTableBody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:16px;">Nenhum ciclo encontrado para este filtro.</td></tr>';
+          return;
+        }
+
+        const startOffset = (state.historyPage - 1) * PAGE_SIZE;
+        const endOffset = Math.min(totalFiltered, startOffset + PAGE_SIZE);
+        const rows = [];
+
+        for (let k = startOffset; k < endOffset; k++) {
+          const listPos = state.historySort === 'desc' ? (totalFiltered - 1 - k) : k;
+          const idx = filteredIndices ? filteredIndices[listPos] : listPos;
+          const p = state.championPaths[idx];
+          const sel = state.selectedGalleryPathNum === p.pathNum ? ' selected' : '';
+          const hasDna = Boolean(getCachedDna(p.pathNum, p.lineageId));
+          rows.push(`<tr class="clickable${sel}" data-load-path="${p.pathNum}">
+            <td style="color:#fbbf24; font-weight:700;">#${formatInt(p.pathNum)}</td>
+            <td>Cavalo #${p.horseId} (<strong>${formatLineage(p.lineageId)}</strong>)</td>
+            <td>Gen #${formatInt(p.gen)}</td>
+            <td style="color:#34d399;">+${p.bonusPts} pts</td>
+            <td>${sqToNotation(p.path[63])} → ↺${sqToNotation(state.startSq)}</td>
+            <td><span class="tag ${hasDna ? 'cyan' : 'amber'}">${hasDna ? 'DNA OK' : 'Trajeto'}</span></td>
+          </tr>`);
+        }
+
+        els.historyTableBody.innerHTML = rows.join('');
+      }
+
+      function updateTablesAndFeedUI() {
+        // Aba 1: Feed
+        let filtered = state.feed;
+        if (state.feedFilter === 'discovery') filtered = state.feed.filter(f => f.type === 'discovery');
+        else if (state.feedFilter === 'blocked') filtered = state.feed.filter(f => f.type === 'reverse' || f.type === 'direct');
+
+        els.feedCountLabel.textContent = `${filtered.length} registro(s) (buffer ${FEED_MAX_ITEMS})`;
+        if (filtered.length === 0) {
+          els.feedList.innerHTML = '<div class="feed-item">Nenhum evento para o filtro selecionado ainda.</div>';
+        } else {
+          els.feedList.innerHTML = filtered.map(item =>
+            `<div class="feed-item ${item.type}">${item.text}</div>`
+          ).join('');
+        }
+
+        // Aba 2: Ranking de Linhagens
+        const lineages = getSortedLineages();
+        if (lineages.length === 0) {
+          els.lineageTableBody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:16px;">Nenhuma linhagem fechou um ciclo exclusivo ainda.</td></tr>';
+        } else {
+          els.lineageTableBody.innerHTML = lineages.slice(0, 100).map((l, idx) => {
+            const cls = idx === 0 ? 'rank-1' : (idx === 1 ? 'rank-2' : (idx === 2 ? 'rank-3' : ''));
+            return `<tr>
+              <td class="${cls}">#${idx + 1}</td>
+              <td><strong>${formatLineage(l.lineageId)}</strong></td>
+              <td><span class="tag emerald">${formatInt(l.pathsCount)}</span></td>
+              <td style="color:#fbbf24; font-weight:700;">${formatInt(l.totalPts)} pts</td>
+              <td>Gen #${formatInt(l.lastActiveGen)}</td>
+              <td><button type="button" class="btn btn-sm" data-load-path="${l.lastPathNum}">Ver #${formatInt(l.lastPathNum)}</button></td>
+            </tr>`;
+          }).join('');
+        }
+
+        // Aba 3: Ranking de Gerações (top 100)
+        if (state.history.length === 0) {
+          els.genTableBody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:16px;">Nenhuma geração simulada ainda.</td></tr>';
+        } else {
+          const sortedGens = state.history.slice().sort((a, b) =>
+            (b.newPaths - a.newPaths) || (b.best - a.best) || (b.mean - a.mean)
+          ).slice(0, 100);
+          els.genTableBody.innerHTML = sortedGens.map((g, idx) => {
+            const cls = idx === 0 ? 'rank-1' : (idx === 1 ? 'rank-2' : (idx === 2 ? 'rank-3' : ''));
+            return `<tr>
+              <td class="${cls}">#${idx + 1}</td>
+              <td><strong>Gen #${formatInt(g.gen)}</strong></td>
+              <td><span class="tag emerald">${g.newPaths > 0 ? '+' + g.newPaths : '0'}</span></td>
+              <td><span class="tag amber">${g.open64}</span></td>
+              <td><span class="tag violet">${g.reverseDupes}</span></td>
+              <td><span class="tag rose">${g.directDupes}</span></td>
+              <td>${g.mean.toFixed(1)}</td>
+            </tr>`;
+          }).join('');
+        }
+
+        // Aba 4: Histórico Paginado
+        renderPaginatedHistory();
+      }
+
+      function updateAllUI() {
+        els.hdrOrigin.textContent = sqToNotation(state.startSq);
+        els.hdrTopology.textContent = formatTopology(state.arch);
+        els.hdrGenes.textContent = String(countGenes(state.arch));
+        els.hdrTime.textContent = formatTime(state.elapsedMs);
+        els.genRatePill.innerHTML = `<strong>${state.gensPerSec.toFixed(1)}</strong> ger/s`;
+        els.cacheInfoPill.innerHTML = `Cache DNA: <strong>${formatInt(state.dnaCache.size)}</strong>`;
+
+        els.btnToggleRun.textContent = state.running
+          ? '⏸ Pausar Treinamento'
+          : (state.goalReached ? '🏆 Meta Concluída' : (state.generation > 0 ? '▶ Retomar Treinamento' : '▶ Iniciar Treinamento'));
+        els.btnToggleRun.disabled = state.goalReached;
+        els.btnStepGen.disabled = state.running || state.goalReached;
+
+        els.btnSelectOriginMode.classList.toggle('btn-amber', state.selectOriginMode);
+        els.boardSubtitle.textContent = state.selectOriginMode
+          ? 'MODO SELEÇÃO ATIVO: clique em qualquer uma das 64 casas para definir a nova origem XY.'
+          : (state.running
+            ? 'Treinamento em andamento · Pause para clicar em casas candidatas ou trocar a origem XY.'
+            : 'Clique em uma casa candidata para inspecionar na rede neural, ou em outra casa para trocar a origem XY.');
+
+        const found = state.championPaths.length;
+        const pctNum = Math.min(100, (found / Math.max(1, state.targetPaths)) * 100);
+        els.goalProgressText.textContent = `Ciclos Fechados Exclusivos: ${formatInt(found)} / ${formatInt(state.targetPaths)}`;
+        els.goalProgressPct.textContent = `${pctNum.toFixed(pctNum < 10 && pctNum > 0 ? 2 : 1)}%`;
+        els.goalProgressBar.style.width = `${pctNum}%`;
+
+        if (state.goalReached) {
+          const topL = getSortedLineages()[0];
+          els.victoryBanner.classList.add('visible');
+          els.victoryBannerText.innerHTML =
+            `<strong>🏆 META CONCLUÍDA!</strong> ${formatInt(found)} ciclos exclusivos em <strong>${formatInt(state.generation)} gerações</strong> (${formatTime(state.elapsedMs)}) · ↺ Reversos bloqueados: <strong>${formatInt(state.blockedReverse)}</strong> · Líder: <strong>${topL ? formatLineage(topL.lineageId) : '—'}</strong>`;
+        } else {
+          els.victoryBanner.classList.remove('visible');
+        }
+
+        els.boardAgentLabel.textContent = state.displayedMeta
+          ? state.displayedMeta.label
+          : 'Aguardando geração 1 (100 cavalos aleatórios)';
+
+        if (state.displayedTour && state.displayedTour.isClosed) {
+          els.boardClosureTag.className = 'pill emerald';
+          els.boardClosureTag.textContent = `✓ Ciclo Fechado (${sqToNotation(state.displayedTour.path[63])} → ↺${sqToNotation(state.startSq)})`;
+        } else if (state.displayedTour && state.displayedTour.path.length === 64) {
+          els.boardClosureTag.className = 'pill rose';
+          els.boardClosureTag.textContent = '✕ 64/64 Aberto (Não fechou)';
+        } else {
+          els.boardClosureTag.className = 'pill cyan';
+          els.boardClosureTag.textContent = `Origem: ${sqToNotation(state.startSq)} (1/↺)`;
+        }
+
+        const trend = computeTrend();
+        els.trendBadge.className = 'trend-badge ' + trend.cls;
+        els.trendBadge.textContent = trend.label;
+        els.trendDesc.textContent = trend.desc;
+
+        const last = state.history.length ? state.history[state.history.length - 1] : null;
+        const totalBlocked = state.blockedDirect + state.blockedReverse;
+
+        els.kpiClosed.textContent = `${formatInt(found)} / ${formatInt(state.targetPaths)}`;
+        els.kpiClosedPct.textContent = `${pctNum.toFixed(1)}% da meta`;
+        els.kpiBlockedTotal.textContent = formatInt(totalBlocked);
+        els.kpiBlockedSplit.textContent = `Dir: ${formatInt(state.blockedDirect)} | ↺ Rev: ${formatInt(state.blockedReverse)}`;
+        els.kpiOpen64.textContent = formatInt(state.totalOpen64);
+        els.kpiGenRecord.textContent = `Gen ${formatInt(state.generation)} · ${state.globalRecord}/64`;
+        els.kpiRateSub.textContent = `${state.gensPerSec.toFixed(1)} ger/s`;
+        els.kpiMean.textContent = last ? `${last.mean.toFixed(1)} / 64` : '0.0 / 64';
+        els.kpiBestWorstSub.textContent = last ? `Melhor: ${last.best} · Pior: ${last.worst}` : 'Melhor: 0 · Pior: 0';
+        els.kpiMutWave.textContent = `${Math.round(state.mutationRate * 100)}% · ${state.lastGenWasWave ? '⚡ Onda' : 'Normal'}`;
+        els.kpiStagSub.textContent = `Sem progresso: ${state.gensWithoutProgress}/${STAGNATION_THRESHOLD}`;
+
+        updateInspectorUI();
+        updateDiagnosticsUI();
+        updateTablesAndFeedUI();
+        drawBoard();
+        drawNeuralNetwork(els.nnCanvas, false);
+        drawChart();
+
+        if (els.nnModal.classList.contains('open')) renderExpandedNNModal();
+      }
+
+      /* ======================================================================
+         14. LABORATÓRIO DE ARQUITETURA
+         ====================================================================== */
+      function buildFeatureCheckboxes() {
+        els.featureChecks.innerHTML = INPUT_DEFS.map(def => `
+          <label class="check-pill" title="${def.desc}">
+            <input type="checkbox" data-feat-id="${def.id}" checked />
+            <span><strong>${def.short}</strong> <span style="color:var(--text-muted); font-size:0.67rem;">(${def.desc})</span></span>
+          </label>
+        `).join('');
+      }
+
+      function syncLabPreview() {
+        const p = state.pendingArch;
+        els.valH1.textContent = String(p.h1);
+        els.valH2.textContent = String(p.h2);
+        els.wrapH2.style.display = p.numHidden === 2 ? 'flex' : 'none';
+        els.btnHidden1.classList.toggle('active', p.numHidden === 1);
+        els.btnHidden2.classList.toggle('active', p.numHidden === 2);
+        els.labPreviewTopo.textContent = formatTopology(p);
+        els.labPreviewGenes.textContent = `${countGenes(p)} genes`;
+
+        const changed =
+          p.numHidden !== state.arch.numHidden ||
+          p.h1 !== state.arch.h1 ||
+          (p.numHidden === 2 && p.h2 !== state.arch.h2) ||
+          p.activeInputs.join(',') !== state.arch.activeInputs.join(',');
+        els.labPendingNote.classList.toggle('visible', changed);
+      }
+
+      /* ======================================================================
+         15. MODAIS & EXPORTAÇÃO JSON
+         ====================================================================== */
+      function renderExpandedNNModal() {
+        drawNeuralNetwork(els.nnModalCanvas, true);
+        const tour = state.displayedTour;
+        const diag = tour ? tour.diagnostics : null;
+        const traceWrap = getCurrentTrace();
+        const trace = traceWrap ? traceWrap.cand : null;
+
+        if (!diag) {
+          els.nnModalTableBody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:14px;">Sem diagnóstico neural disponível para o item atual.</td></tr>';
+          return;
+        }
+
+        const rows = [];
+        for (let j = 0; j < diag.h1Stats.length; j++) {
+          const st = diag.h1Stats[j];
+          const curAct = trace ? trace.h1[j].toFixed(3) : '—';
+          const tagCls = st.status === 'ATIVO' ? 'emerald' : (st.status === 'SAT' ? 'amber' : 'rose');
+          rows.push(`<tr>
+            <td><strong>H1-${j + 1}</strong></td>
+            <td><span class="tag ${tagCls}">${st.status}</span></td>
+            <td>${st.contribPct.toFixed(1)}%</td>
+            <td>${st.std.toFixed(3)}</td>
+            <td>${st.meanAbs.toFixed(3)}</td>
+            <td>${curAct}</td>
+            <td>${st.effW.toFixed(3)}</td>
+          </tr>`);
+        }
+        for (let k = 0; k < diag.h2Stats.length; k++) {
+          const st = diag.h2Stats[k];
+          const curAct = (trace && trace.h2) ? trace.h2[k].toFixed(3) : '—';
+          const tagCls = st.status === 'ATIVO' ? 'emerald' : (st.status === 'SAT' ? 'amber' : 'rose');
+          rows.push(`<tr>
+            <td><strong>H2-${k + 1}</strong></td>
+            <td><span class="tag ${tagCls}">${st.status}</span></td>
+            <td>${st.contribPct.toFixed(1)}%</td>
+            <td>${st.std.toFixed(3)}</td>
+            <td>${st.meanAbs.toFixed(3)}</td>
+            <td>${curAct}</td>
+            <td>${st.effW.toFixed(3)}</td>
+          </tr>`);
+        }
+        els.nnModalTableBody.innerHTML = rows.join('');
+      }
+
+      function openVictoryModal() {
+        const found = state.championPaths.length;
+        const top3 = getSortedLineages().slice(0, 3);
+
+        els.victoryModalSummary.innerHTML =
+          `A população de 100 cavalos atingiu a meta de <strong>${formatInt(found)} ciclos fechados exclusivos não-reversíveis</strong> em <strong>${formatInt(state.generation)} gerações</strong> (${formatTime(state.elapsedMs)}).`;
+
+        els.victoryStatsGrid.innerHTML = `
+          <div class="kpi-card">
+            <div class="kpi-label">Geração Final</div>
+            <div class="kpi-value emerald">#${formatInt(state.generation)}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Ciclos Exclusivos</div>
+            <div class="kpi-value amber">${formatInt(found)}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Bloqueados (Dir / ↺ Rev)</div>
+            <div class="kpi-value rose">${formatInt(state.blockedDirect)} / ${formatInt(state.blockedReverse)}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">64 Abertos (Ñ Fechou)</div>
+            <div class="kpi-value orange">${formatInt(state.totalOpen64)}</div>
+          </div>
+        `;
+
+        els.victoryTopLineages.innerHTML = top3.length
+          ? top3.map((l, idx) => `<div><span class="rank-${idx + 1}">#${idx + 1}</span> <strong>${formatLineage(l.lineageId)}</strong> — ${formatInt(l.pathsCount)} ciclos · <span style="color:#fbbf24;">${formatInt(l.totalPts)} pts</span></div>`).join('')
+          : '<div style="color:var(--text-muted);">Sem linhagens registradas.</div>';
+
+        const suggested = Math.min(MAX_GOAL, found < 100 ? 100 : (found < 1000 ? 1000 : (found < 10000 ? 10000 : MAX_GOAL)));
+        els.inputNewGoal.min = String(Math.min(MAX_GOAL, found + 1));
+        els.inputNewGoal.value = String(suggested > found ? suggested : Math.min(MAX_GOAL, found + 100));
+        els.victoryModal.classList.add('open');
+      }
+
+      function closeVictoryModal() {
+        els.victoryModal.classList.remove('open');
+      }
+
+      function exportChampionsJson() {
+        if (state.championPaths.length === 0) {
+          showToast('Nenhum ciclo exclusivo descoberto ainda para exportar.');
+          return;
+        }
+        const chunks = [];
+        const meta = {
+          app: 'Passeio do Cavalo — Laboratório de Neuroevolução v4',
+          mode: 'Ciclo Fechado Não-Reversível (XY -> XY)',
+          origin: sqToNotation(state.startSq),
+          topology: formatTopology(state.arch),
+          generations: state.generation,
+          elapsedMs: Math.round(state.elapsedMs),
+          totalExclusiveCycles: state.championPaths.length,
+          blockedDirect: state.blockedDirect,
+          blockedReverse: state.blockedReverse,
+          totalOpen64: state.totalOpen64
+        };
+        chunks.push('{"meta":' + JSON.stringify(meta) + ',"cycles":[\n');
+        for (let i = 0; i < state.championPaths.length; i++) {
+          const p = state.championPaths[i];
+          const sqs = new Array(64);
+          for (let s = 0; s < 64; s++) sqs[s] = sqToNotation(p.path[s]);
+          const line = JSON.stringify({
+            n: p.pathNum,
+            horse: p.horseId,
+            lineage: formatLineage(p.lineageId),
+            gen: p.gen,
+            pts: p.bonusPts,
+            path: sqs.join('-')
+          });
+          chunks.push((i > 0 ? ',\n' : '') + line);
+        }
+        chunks.push('\n]}');
+
+        const blob = new Blob(chunks, { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `passeio_fechado_v4_${state.championPaths.length}_ciclos_${sqToNotation(state.startSq)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`JSON exportado com ${formatInt(state.championPaths.length)} ciclos exclusivos!`);
+      }
+
+      /* ======================================================================
+         16. LOOP PRINCIPAL (TIME-SLICING ~14ms/FRAME + TAXA ger/s)
+         ====================================================================== */
+      let pulseAccumMs = 0;
+
+      function updateGenRate(now) {
+        if (!state.rateWindowStart) state.rateWindowStart = now;
+        const span = now - state.rateWindowStart;
+        if (span >= 500) {
+          state.gensPerSec = (state.rateWindowGens * 1000) / span;
+          state.rateWindowStart = now;
+          state.rateWindowGens = 0;
+        }
+      }
+
+      function mainLoop(ts) {
+        if (!state.lastTickTs) state.lastTickTs = ts;
+        const dt = Math.min(100, ts - state.lastTickTs);
+        state.lastTickTs = ts;
+
+        if (state.replayPlaying && state.displayedTour) {
+          const maxStep = state.displayedTour.path.length;
+          state.replayAccumMs += dt;
+          if (state.replayAccumMs >= 110) {
+            state.replayAccumMs = 0;
+            if (state.inspectStep < maxStep) {
+              state.inspectStep++;
+              state.previewCandIdx = null;
+              updateInspectorUI();
+              updateDiagnosticsUI();
+              drawBoard();
+              drawNeuralNetwork(els.nnCanvas, false);
+            } else {
+              state.replayPlaying = false;
+              updateInspectorUI();
+            }
+          }
+        }
+
+        if (state.running && !state.goalReached) {
+          state.elapsedMs += dt;
+          updateGenRate(ts);
+
+          if (state.speed === 'max') {
+            const t0 = performance.now();
+            let ran = 0;
+            while (!state.goalReached && (performance.now() - t0) < 14 && ran < 60) {
+              runOneGeneration();
+              ran++;
+            }
+            if (!state.goalReached && ran > 0) {
+              refreshDisplayedTour(true);
+              updateAllUI();
+            }
+          } else if (state.speed === '50x') {
+            const t0 = performance.now();
+            let ran = 0;
+            while (!state.goalReached && (performance.now() - t0) < 12 && ran < 12) {
+              runOneGeneration();
+              ran++;
+            }
+            if (!state.goalReached && ran > 0) {
+              refreshDisplayedTour(true);
+              updateAllUI();
+            }
+          } else if (state.speed === '10x') {
+            const t0 = performance.now();
+            let ran = 0;
+            while (!state.goalReached && (performance.now() - t0) < 10 && ran < 3) {
+              runOneGeneration();
+              ran++;
+            }
+            if (!state.goalReached && ran > 0) {
+              refreshDisplayedTour(true);
+              updateAllUI();
+            }
+          } else if (state.speed === '1x') {
+            state.stepAccumMs += dt;
+            if (state.stepAccumMs >= 200) {
+              state.stepAccumMs = 0;
+              runOneGeneration();
+              if (!state.goalReached) {
+                refreshDisplayedTour(true);
+                updateAllUI();
+              }
+            } else {
+              els.hdrTime.textContent = formatTime(state.elapsedMs);
+            }
+          } else {
+            // Visual (Passo)
+            if (!state.visualAnimating) {
+              runOneGeneration();
+              if (!state.goalReached) {
+                refreshDisplayedTour(false);
+                state.inspectStep = 1;
+                state.visualAnimating = true;
+                state.visualAccumMs = 0;
+                updateAllUI();
+              }
+            } else if (state.displayedTour) {
+              state.visualAccumMs += dt;
+              if (state.visualAccumMs >= 50) {
+                state.visualAccumMs = 0;
+                if (state.inspectStep < state.displayedTour.path.length) {
+                  state.inspectStep++;
+                  updateInspectorUI();
+                  updateDiagnosticsUI();
+                  drawBoard();
+                  drawNeuralNetwork(els.nnCanvas, false);
+                  els.hdrTime.textContent = formatTime(state.elapsedMs);
+                } else {
+                  state.visualAnimating = false;
+                }
+              }
+            }
+          }
+        } else {
+          if (state.gensPerSec > 0) {
+            state.gensPerSec = 0;
+            els.genRatePill.innerHTML = '<strong>0.0</strong> ger/s';
+          }
+          if (state.displayedTour && state.displayedTour.isClosed && state.inspectStep === 64) {
+            pulseAccumMs += dt;
+            if (pulseAccumMs >= 50) {
+              pulseAccumMs = 0;
+              drawBoard();
+            }
+          }
+        }
+
+        requestAnimationFrame(mainLoop);
+      }
+
+      /* ======================================================================
+         17. EVENTOS DE INTERAÇÃO
+         ====================================================================== */
+      function setGoalValue(val) {
+        let n = parseInt(val, 10);
+        if (isNaN(n) || n < 1) n = 1;
+        if (n > MAX_GOAL) n = MAX_GOAL;
+        state.targetPaths = n;
+        els.inputGoal.value = String(n);
+        document.querySelectorAll('.preset-btn[data-preset]').forEach(b => {
+          b.classList.toggle('active', parseInt(b.dataset.preset, 10) === n);
+        });
+        if (state.championPaths.length < state.targetPaths && state.goalReached) {
+          state.goalReached = false;
+        } else if (state.championPaths.length >= state.targetPaths && !state.goalReached && state.championPaths.length > 0) {
+          state.goalReached = true;
+          state.running = false;
+          openVictoryModal();
+        }
+        updateAllUI();
+      }
+
+      function bindEvents() {
+        els.btnToggleRun.addEventListener('click', () => {
+          if (state.goalReached) return;
+          state.running = !state.running;
+          state.replayPlaying = false;
+          state.selectOriginMode = false;
+          state.stepAccumMs = 200;
+          state.rateWindowStart = performance.now();
+          state.rateWindowGens = 0;
+          updateAllUI();
+        });
+
+        els.btnStepGen.addEventListener('click', () => {
+          if (state.running || state.goalReached) return;
+          state.replayPlaying = false;
+          state.selectOriginMode = false;
+          const t0 = performance.now();
+          runOneGeneration();
+          state.elapsedMs += Math.max(1, performance.now() - t0);
+          if (!state.goalReached) {
+            refreshDisplayedTour(true);
+            updateAllUI();
+          }
+        });
+
+        els.btnReset.addEventListener('click', () => {
+          resetSimulation(true);
+          showToast('População de 100 cavalos reiniciada com pesos aleatórios.');
+        });
+
+        document.querySelectorAll('.speed-btn[data-speed]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.speed-btn[data-speed]').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            state.speed = btn.dataset.speed;
+            state.visualAnimating = false;
+          });
+        });
+
+        els.inputGoal.addEventListener('change', () => setGoalValue(els.inputGoal.value));
+        document.querySelectorAll('.preset-btn[data-preset]').forEach(btn => {
+          btn.addEventListener('click', () => setGoalValue(btn.dataset.preset));
+        });
+
+        els.btnSelectOriginMode.addEventListener('click', () => {
+          if (state.running) state.running = false;
+          state.selectOriginMode = !state.selectOriginMode;
+          updateAllUI();
+        });
+
+        els.boardCanvas.addEventListener('click', (e) => {
+          const geom = els.boardCanvas._geom;
+          if (!geom) return;
+          const rect = els.boardCanvas.getBoundingClientRect();
+          const col = Math.floor((e.clientX - rect.left - geom.ox) / geom.cell);
+          const row = Math.floor((e.clientY - rect.top - geom.oy) / geom.cell);
+          if (col < 0 || col > 7 || row < 0 || row > 7) return;
+          const clickedSq = row * 8 + col;
+
+          if (state.running) {
+            showToast('Pause o treinamento para clicar em candidatas ou trocar a origem XY.');
+            return;
+          }
+
+          const activeDec = getActiveDecision();
+          if (!state.selectOriginMode && activeDec && !activeDec.isTerminal) {
+            const candIdx = activeDec.decision.candidates.findIndex(c => c.sq === clickedSq);
+            if (candIdx !== -1) {
+              state.previewCandIdx = (state.previewCandIdx === candIdx) ? null : candIdx;
+              updateInspectorUI();
+              updateDiagnosticsUI();
+              drawBoard();
+              drawNeuralNetwork(els.nnCanvas, false);
+              if (els.nnModal.classList.contains('open')) renderExpandedNNModal();
+              return;
+            }
+          }
+
+          state.startSq = clickedSq;
+          state.selectOriginMode = false;
+          if (state.generation > 0) {
+            resetSimulation(true);
+            showToast(`Nova origem XY definida em ${sqToNotation(clickedSq)}. População reiniciada.`);
+          } else {
+            updateAllUI();
+            showToast(`Ponto de partida/chegada XY definido em ${sqToNotation(clickedSq)}.`);
+          }
+        });
+
+        // Controles de inspeção
+        els.btnFirstStep.addEventListener('click', () => {
+          state.replayPlaying = false; state.inspectStep = 1; state.previewCandIdx = null;
+          updateInspectorUI(); updateDiagnosticsUI(); drawBoard(); drawNeuralNetwork(els.nnCanvas, false);
+        });
+        els.btnPrevStep.addEventListener('click', () => {
+          state.replayPlaying = false; if (state.inspectStep > 1) state.inspectStep--; state.previewCandIdx = null;
+          updateInspectorUI(); updateDiagnosticsUI(); drawBoard(); drawNeuralNetwork(els.nnCanvas, false);
+        });
+        els.btnNextStep.addEventListener('click', () => {
+          state.replayPlaying = false;
+          const max = state.displayedTour ? state.displayedTour.path.length : 1;
+          if (state.inspectStep < max) state.inspectStep++; state.previewCandIdx = null;
+          updateInspectorUI(); updateDiagnosticsUI(); drawBoard(); drawNeuralNetwork(els.nnCanvas, false);
+        });
+        els.btnLastStep.addEventListener('click', () => {
+          state.replayPlaying = false;
+          state.inspectStep = state.displayedTour ? state.displayedTour.path.length : 1; state.previewCandIdx = null;
+          updateInspectorUI(); updateDiagnosticsUI(); drawBoard(); drawNeuralNetwork(els.nnCanvas, false);
+        });
+        els.btnPlayReplay.addEventListener('click', () => {
+          if (!state.displayedTour) return;
+          state.running = false;
+          if (state.inspectStep >= state.displayedTour.path.length) state.inspectStep = 1;
+          state.replayPlaying = !state.replayPlaying;
+          state.replayAccumMs = 0;
+          state.previewCandIdx = null;
+          updateAllUI();
+        });
+        els.stepSlider.addEventListener('input', () => {
+          state.replayPlaying = false;
+          state.inspectStep = parseInt(els.stepSlider.value, 10) || 1;
+          state.previewCandIdx = null;
+          updateInspectorUI(); updateDiagnosticsUI(); drawBoard(); drawNeuralNetwork(els.nnCanvas, false);
+        });
+
+        els.candidateStrip.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-cand-idx]');
+          if (!btn) return;
+          const idx = parseInt(btn.dataset.candIdx, 10);
+          state.previewCandIdx = (state.previewCandIdx === idx) ? null : idx;
+          updateInspectorUI(); updateDiagnosticsUI(); drawBoard(); drawNeuralNetwork(els.nnCanvas, false);
+          if (els.nnModal.classList.contains('open')) renderExpandedNNModal();
+        });
+
+        // Laboratório de Arquitetura
+        els.btnHidden1.addEventListener('click', () => { state.pendingArch.numHidden = 1; syncLabPreview(); });
+        els.btnHidden2.addEventListener('click', () => { state.pendingArch.numHidden = 2; syncLabPreview(); });
+        els.sliderH1.addEventListener('input', () => { state.pendingArch.h1 = parseInt(els.sliderH1.value, 10); syncLabPreview(); });
+        els.sliderH2.addEventListener('input', () => { state.pendingArch.h2 = parseInt(els.sliderH2.value, 10); syncLabPreview(); });
+        els.chkMultiOrigin.addEventListener('change', () => {
+          state.multiOrigin = els.chkMultiOrigin.checked;
+          showToast(state.multiOrigin ? 'Treino Multi-Origem ativado.' : 'Treino focado exclusivamente em XY.');
+        });
+        els.featureChecks.addEventListener('change', (e) => {
+          const inp = e.target.closest('input[data-feat-id]');
+          if (!inp) return;
+          const checked = Array.from(els.featureChecks.querySelectorAll('input[data-feat-id]:checked'))
+            .map(el => parseInt(el.dataset.featId, 10)).sort((a, b) => a - b);
+          if (checked.length === 0) {
+            inp.checked = true;
+            showToast('Mantenha ao menos 1 entrada sensorial ativa.');
+            return;
+          }
+          state.pendingArch.activeInputs = checked;
+          syncLabPreview();
+        });
+        els.btnApplyLab.addEventListener('click', () => {
+          state.arch = {
+            numHidden: state.pendingArch.numHidden,
+            h1: state.pendingArch.h1,
+            h2: state.pendingArch.h2,
+            activeInputs: state.pendingArch.activeInputs.slice()
+          };
+          syncLabPreview();
+          resetSimulation(true);
+          showToast(`Nova arquitetura aplicada: ${formatTopology(state.arch)} (${countGenes(state.arch)} genes).`);
+        });
+
+        // Abas
+        document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const tab = btn.dataset.tab;
+            document.querySelectorAll('.tab-btn[data-tab]').forEach(b => {
+              b.classList.toggle('active', b === btn);
+              b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+            });
+            document.querySelectorAll('.tab-panel').forEach(p => {
+              p.classList.toggle('active', p.id === 'panel-' + tab);
+            });
+          });
+        });
+
+        // Filtros do Feed
+        document.querySelectorAll('[data-feed-filter]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('[data-feed-filter]').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            state.feedFilter = btn.dataset.feedFilter;
+            updateTablesAndFeedUI();
+          });
+        });
+
+        // Busca, ordenação e paginação da Aba 4
+        els.historySearch.addEventListener('input', () => {
+          state.historySearch = els.historySearch.value;
+          state.historyPage = 1;
+          renderPaginatedHistory();
+        });
+        els.historySort.addEventListener('change', () => {
+          state.historySort = els.historySort.value;
+          state.historyPage = 1;
+          renderPaginatedHistory();
+        });
+        els.btnPageFirst.addEventListener('click', () => { state.historyPage = 1; renderPaginatedHistory(); });
+        els.btnPagePrev.addEventListener('click', () => { state.historyPage = Math.max(1, state.historyPage - 1); renderPaginatedHistory(); });
+        els.btnPageNext.addEventListener('click', () => { state.historyPage++; renderPaginatedHistory(); });
+        els.btnPageLast.addEventListener('click', () => { state.historyPage = 999999; renderPaginatedHistory(); });
+
+        // Delegação de clique para carregar ciclo campeão
+        document.addEventListener('click', (e) => {
+          const target = e.target.closest('[data-load-path]');
+          if (!target) return;
+          const num = parseInt(target.dataset.loadPath, 10);
+          if (!isNaN(num)) loadSavedPath(num);
+        });
+
+        els.btnExportJson.addEventListener('click', exportChampionsJson);
+        els.btnModalExportJson.addEventListener('click', exportChampionsJson);
+
+        // Tooltip do gráfico
+        els.chartCanvas.addEventListener('mousemove', (e) => {
+          const geom = els.chartCanvas._geom;
+          if (!geom || !geom.pts || geom.pts.length === 0) {
+            els.chartTooltip.style.display = 'none';
+            return;
+          }
+          const rect = els.chartCanvas.getBoundingClientRect();
+          const mx = e.clientX - rect.left;
+          const my = e.clientY - rect.top;
+          if (mx < geom.padL || mx > geom.padL + geom.plotW) {
+            els.chartTooltip.style.display = 'none';
+            return;
+          }
+          const ratio = (mx - geom.padL) / geom.plotW;
+          const idx = Math.max(0, Math.min(geom.pts.length - 1, Math.round(ratio * (geom.pts.length - 1))));
+          const d = geom.pts[idx];
+          els.chartTooltip.style.display = 'block';
+          els.chartTooltip.innerHTML = `
+            <div style="color:#f8fafc; font-weight:700; margin-bottom:3px;">Geração #${formatInt(d.gen)}${d.isWave ? ' ⚡ Onda' : ''}</div>
+            <div style="color:#fbbf24;">★ Novos Exclusivos: ${d.newPaths} (+${d.bonusPts} pts)</div>
+            <div style="color:#c4b5fd;">↺ Reversos Bloq.: ${d.reverseDupes} · Dir: ${d.directDupes}</div>
+            <div style="color:#fb923c;">64 Abertos: ${d.open64}</div>
+            <div style="color:#34d399;">Melhor: ${d.best}/64 · Média: ${d.mean.toFixed(1)}</div>
+            <div style="color:#94a3b8;">Pior: ${d.worst}/64 · Recorde: ${d.record}/64</div>
+          `;
+          const tipW = 205;
+          const left = (mx + tipW + 16 > rect.width) ? Math.max(8, mx - tipW - 12) : mx + 12;
+          const top = Math.max(8, Math.min(rect.height - 125, my - 20));
+          els.chartTooltip.style.left = left + 'px';
+          els.chartTooltip.style.top = top + 'px';
+        });
+        els.chartCanvas.addEventListener('mouseleave', () => { els.chartTooltip.style.display = 'none'; });
+
+        // Modais
+        els.btnExpandNN.addEventListener('click', () => {
+          els.nnModal.classList.add('open');
+          requestAnimationFrame(renderExpandedNNModal);
+        });
+        els.btnCloseNNModal.addEventListener('click', () => els.nnModal.classList.remove('open'));
+        els.nnModal.addEventListener('click', (e) => { if (e.target === els.nnModal) els.nnModal.classList.remove('open'); });
+
+        els.btnOpenVictoryModal.addEventListener('click', openVictoryModal);
+        els.btnCloseVictoryModal.addEventListener('click', closeVictoryModal);
+        els.btnModalInspect.addEventListener('click', closeVictoryModal);
+        els.victoryModal.addEventListener('click', (e) => { if (e.target === els.victoryModal) closeVictoryModal(); });
+
+        els.btnContinueHigherGoal.addEventListener('click', () => {
+          let newGoal = parseInt(els.inputNewGoal.value, 10);
+          if (isNaN(newGoal) || newGoal <= state.championPaths.length) {
+            newGoal = Math.min(MAX_GOAL, state.championPaths.length + 100);
+          }
+          if (newGoal > MAX_GOAL) newGoal = MAX_GOAL;
+          setGoalValue(newGoal);
+          state.goalReached = false;
+          state.running = true;
+          state.rateWindowStart = performance.now();
+          state.rateWindowGens = 0;
+          closeVictoryModal();
+          updateAllUI();
+          showToast(`Nova meta definida para ${formatInt(newGoal)} ciclos exclusivos. Continuando!`);
+        });
+
+        const handleResize = () => {
+          drawBoard();
+          drawNeuralNetwork(els.nnCanvas, false);
+          drawChart();
+          if (els.nnModal.classList.contains('open')) drawNeuralNetwork(els.nnModalCanvas, true);
+        };
+        window.addEventListener('resize', handleResize);
+        if (typeof ResizeObserver !== 'undefined') {
+          const ro = new ResizeObserver(handleResize);
+          ro.observe(els.boardCanvas.parentElement);
+          ro.observe(els.nnCanvas.parentElement);
+          ro.observe(els.chartCanvas.parentElement);
+        }
+      }
+
+      /* ======================================================================
+         18. INICIALIZAÇÃO SEGURA VIA DOMContentLoaded
+         ====================================================================== */
+      window.addEventListener('DOMContentLoaded', () => {
+        try {
+          cacheDom();
+          buildFeatureCheckboxes();
+          syncLabPreview();
+          initPopulation();
+          bindEvents();
+          updateAllUI();
+          requestAnimationFrame(mainLoop);
+        } catch (err) {
+          const banner = document.getElementById('errorBanner');
+          if (banner) {
+            banner.textContent = 'Erro ao inicializar o laboratório v4: ' + (err && err.message ? err.message : String(err));
+            banner.classList.add('visible');
+          }
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
