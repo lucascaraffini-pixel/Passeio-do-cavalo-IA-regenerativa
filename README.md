@@ -10,7 +10,7 @@ Laboratório interativo de Neuroevolução no navegador que treina redes neurais
 
 Aplicação web interativa de arquivo único que utiliza **Neuroevolução** para treinar populações de **100 redes neurais por geração** na descoberta de **ciclos hamiltonianos fechados e não-reversíveis** no clássico problema do Passeio do Cavalo em um tabuleiro 8×8.
 
-🔗 **Acesse a simulação ao vivo:** [lucascaraffini-pixel.github.io/Passeio-do-cavalo-IA](https://lucascaraffini-pixel.github.io/Passeio-do-cavalo-IA/)
+🔗 **Acesse a simulação ao vivo:** [lucascaraffini-pixel.github.io/Passeio-do-cavalo-IA](https://lucascaraffini-pixel.github.io/Passeio-do-cavalo-IA-regenerativa/)
 
 ---
 
